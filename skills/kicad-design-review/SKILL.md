@@ -58,6 +58,11 @@ How to read the tool output:
 - **DRC errors** are not automatically level 1. Classify each type: does it open or short a
   net, or weaken a joint, or is it a rule the designer set stricter than the fab needs?
   State the count, the rule value and the measured value.
+- **DRC counts are not always repeatable.** kicad-cli 10.0.1 reported 3 or 5 of the same 6
+  fiducial-to-mounting-hole violations on identical input. The script runs DRC three times
+  and keeps the union, and prints a note when the runs disagree. When a violation involves
+  a repeated pattern (fiducials, mounting holes, connector pins), measure every instance
+  from `board_stats.json` or with pcbnew before stating a count.
 - **Parity issues**: separate field mismatches and logo-only footprints from real net or
   footprint differences. Only the second kind matters for ordering.
 - **Library warnings** (`lib_symbol_issues`, `footprint_link_issues`, `lib_footprint_issues`)

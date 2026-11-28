@@ -27,6 +27,14 @@ import xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 EXE = ".exe" if os.name == "nt" else ""
+# kicad-cli 10.0.1 reported 3 or 5 of the same 6 hole-clearance violations on identical
+# input, varying run to run. Several runs are merged to reduce the miss rate.
+DRC_RUNS = 3
+
+
+def violation_key(v):
+    items = tuple(sorted(i.get("uuid") or i.get("description", "") for i in v.get("items", [])))
+    return (v.get("type"), items)
 
 
 def out(*a):
@@ -239,13 +247,34 @@ def main():
 
     out("\n--- 2. DRC (all severities, zones refilled%s) ---" % (", schematic parity" if have_sch else ""))
     drc_json = os.path.join(work, "drc.json")
-    cmd = [cli, "pcb", "drc", "--format", "json", "--severity-all", "--refill-zones", "-o", drc_json, pcb]
-    if have_sch:
-        cmd.insert(6, "--schematic-parity")
-    rc, log = run(cmd)
-    if os.path.isfile(drc_json):
+    log, per_run, merged = "", [], None
+    for i in range(DRC_RUNS):
+        part = os.path.join(work, "drc_run%d.json" % (i + 1))
+        cmd = [cli, "pcb", "drc", "--format", "json", "--severity-all", "--refill-zones", "-o", part, pcb]
+        if have_sch:
+            cmd.insert(6, "--schematic-parity")
+        rc, log = run(cmd)
+        if not os.path.isfile(part):
+            continue
+        d = json.load(open(part, encoding="utf-8"))
+        os.remove(part)
+        per_run.append(len(d.get("violations", [])))
+        if merged is None:
+            merged, seen = d, {violation_key(v) for v in d.get("violations", [])}
+        else:
+            for v in d.get("violations", []):
+                if violation_key(v) not in seen:
+                    seen.add(violation_key(v))
+                    merged["violations"].append(v)
+    if merged is not None:
+        merged["review_note"] = "union of %d DRC runs; violations per run: %s" % (len(per_run), per_run)
+        json.dump(merged, open(drc_json, "w", encoding="utf-8"), indent=1)
         drc = summarize_drc(drc_json)
+        drc["violations_per_run"] = per_run
         summary["drc"] = drc
+        if len(set(per_run)) > 1:
+            out("  NOTE: DRC gave different counts on identical input %s. drc.json holds the union." % per_run)
+            out("        Repeated footprint patterns may still be under-reported: check every instance by geometry.")
         out("  errors: %d   warnings: %d   unconnected: %d   parity issues: %d" % (
             drc["errors"], drc["warnings"], drc["unconnected"], len(drc["parity"])))
         for g in drc["by_type"]:
