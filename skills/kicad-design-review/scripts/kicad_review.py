@@ -30,6 +30,7 @@ EXE = ".exe" if os.name == "nt" else ""
 # kicad-cli 10.0.1 reported 3 or 5 of the same 6 hole-clearance violations on identical
 # input, varying run to run. Several runs are merged to reduce the miss rate.
 DRC_RUNS = 3
+STEP_TIMEOUT_S = 300
 
 
 def violation_key(v):
@@ -78,7 +79,11 @@ def find_kicad_python(bindir):
 
 
 def run(cmd, **kw):
-    p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", **kw)
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=STEP_TIMEOUT_S, **kw)
+    except subprocess.TimeoutExpired:
+        return 124, "timed out after %d s: %s" % (STEP_TIMEOUT_S, os.path.basename(cmd[0]))
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 
 
@@ -90,6 +95,28 @@ def copy_project(src_dir, dst):
             shutil.copy2(p, dst)
         elif os.path.isdir(p) and name.endswith(".pretty"):
             shutil.copytree(p, os.path.join(dst, name), dirs_exist_ok=True)
+
+
+def copy_sheets(src_dir, dst, root_name):
+    """Copy the hierarchical sheets that sit in subfolders. Without them ERC, netlist and parity are wrong.
+
+    Returns the referenced sheets that could not be copied."""
+    todo, seen, missing = [root_name], set(), []
+    while todo:
+        rel = os.path.normpath(todo.pop())
+        if rel in seen:
+            continue
+        seen.add(rel)
+        src = os.path.join(src_dir, rel)
+        if rel.startswith("..") or os.path.isabs(rel) or not os.path.isfile(src):
+            missing.append(rel)
+            continue
+        os.makedirs(os.path.dirname(os.path.join(dst, rel)) or dst, exist_ok=True)
+        shutil.copy2(src, os.path.join(dst, rel))
+        text = open(src, encoding="utf-8", errors="replace").read()
+        for child in re.findall(r'\(property "Sheet ?file" "([^"]+)"', text):
+            todo.append(os.path.join(os.path.dirname(rel), child))
+    return missing
 
 
 def inventory(src_dir):
@@ -218,6 +245,7 @@ def main():
     pcb = os.path.join(work, stem + ".kicad_pcb")
     sch = os.path.join(work, stem + ".kicad_sch")
     have_sch = os.path.isfile(sch)
+    lost = copy_sheets(src_dir, work, stem + ".kicad_sch") if have_sch else []
 
     kbin = find_kicad_bin(a.kicad_bin)
     cli = os.path.join(kbin, "kicad-cli" + EXE)
@@ -244,6 +272,9 @@ def main():
     run([cli, "pcb", "upgrade", pcb])
     if have_sch:
         run([cli, "sch", "upgrade", sch])
+    if lost:
+        out("WARNING: sheets not copied, ERC, netlist and parity are unreliable:", ", ".join(lost))
+        summary["missing_sheets"] = lost
 
     out("\n--- 2. DRC (all severities, zones refilled%s) ---" % (", schematic parity" if have_sch else ""))
     drc_json = os.path.join(work, "drc.json")

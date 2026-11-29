@@ -31,6 +31,12 @@ from collections import defaultdict
 
 import pcbnew
 
+try:  # pcbnew can open a modal box (missing font, for example) that blocks an unattended run
+    import wx
+    _no_popup = wx.LogNull()
+except Exception:
+    pass
+
 NM = 1e6  # nm per mm
 GND_RE = re.compile(r"(^|/)(A|D|P|S)?GND\w*$|(^|/)(VSS|EARTH)$", re.I)
 PWR_RE = re.compile(r"(^|/)(\+|-|V(CC|DD|IN|BAT|BUS|SYS)|VBUS|\d+V\d*|V\d+)", re.I)

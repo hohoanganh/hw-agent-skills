@@ -9,6 +9,12 @@ import sys
 
 import pcbnew
 
+try:  # pcbnew can open a modal box (missing font, for example) that blocks an unattended run
+    import wx
+    _no_popup = wx.LogNull()
+except Exception:
+    pass
+
 mm = pcbnew.ToMM
 
 

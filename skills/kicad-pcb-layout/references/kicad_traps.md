@@ -59,3 +59,5 @@ version they were seen on.
 | The Gerber plot settings saved in the board select extra layers: Fab, Courtyard, Margin, Comments | Select the layers again before sending files to the fab |
 | On some installs the stock KiCad libraries are disabled in the global library tables | To use `power:` symbols / stock footprints, enable them again (`%APPDATA%\kicad\<version>\*-lib-table` on Windows) |
 | Freerouting 2.5.0 does not run on Java 21 | Use Java 25 |
+| `pcbnew.LoadBoard` from a script opens a modal "Message" box when a font is missing; an unattended run hangs with no output | Call `wx.LogNull()` right after `import pcbnew` and give every subprocess step a timeout |
+| A review script that copies only the files in the project folder leaves out hierarchical sheets kept in subfolders: the netlist is nearly empty and parity reports dozens of false issues | Follow the `Sheetfile` properties from the root sheet and copy each file with its relative path |
