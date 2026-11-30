@@ -48,6 +48,31 @@ version they were seen on.
 | Net names in `pcbnew` are escaped (`PC4{slash}SPI_SCK`), while the `kicad-cli pcb drc` JSON writes `PC4/SPI_SCK`: a script that takes the net from DRC and compares it with `GetNetname()` treats the pads of the net itself as obstacles, so no net with `/` in its name can be routed (25 connections on one board) | Compare with `o.GetNet().GetDisplayNetname()` (KiCad 10 has no `pcbnew.UnescapeString`). To find a net by its DRC name, build a table `{n.GetDisplayNetname(): n}` instead of calling `FindNet` |
 | A home-made grid router gives up at the start point (opens 1 cell) when the start is a track end / zone that sits exactly one clearance away from copper of another net. With 0.5 mm pitch pins, a 0.1 mm grid puts the pad centre off-grid and violates clearance | Open the cells that lie on copper of the net itself (tracks, vias, filled zone) around the start / end point. For 0.5 mm pitch pins use a 0.05 mm grid |
 | Copying the "board standard" from a reference project brings its layer count along (a 2-layer board became 4-layer from the reference and had to be converted back after routing was finished) | Ask about the layer count, or check it against the original file, before copying a stackup |
+| `pcbnew.SaveBoard()` into a folder whose `.kicad_pro` does not belong to the loaded board (board loaded from another file name) writes a default `.kicad_pro`: DRC then reports hundreds of track width / via / clearance errors that are not real | Load and save the board under the project's own file name, keep a copy of `.kicad_pro`, compare its size after the script |
+| Running `kicad-cli` on a project that is open in KiCad (in a cloud-synced folder) left a `.kicad_pro.lck` that could not be removed; KiCad showed an error dialog | Run `kicad-cli` only on a copy of the project |
+| KiCad 10 Python: `FOOTPRINT.GetFieldCount()` no longer exists and `PCB_FIELD(...)` needs a `FIELD_T` | Use `HasField(name)`, `SetField(name, value)`, `GetField(name)` |
+| Replacing a footprint by one with a courtyard (test point pad with a 1 mm courtyard ring) creates courtyard overlaps between parts placed close together | Nudge the part **along the direction of its own track** and move the track end with it; any other direction bends a straight or 45 degree track |
+| A clean-up that deletes zero-length track segments board-wide also touched nets nobody asked to change | Limit clean-ups to the nets you edited, then compare DRC counts before / after |
+
+## Editing schematic files from scripts
+
+| Trap | How to avoid it |
+|---|---|
+| Script computing schematic pin positions of a rotated + mirrored symbol gets them wrong | KiCad rotates first, then mirrors (`(mirror x)` flips Y after the rotation). Check the formula against existing wire end points before trusting it (KiCad 10.0.1) |
+| A symbol inserted by script is listed in the netlist but none of its pins connect | Each sheet keeps its own copy of every symbol it uses in `(lib_symbols ...)`. Copy the definition into that sheet's `lib_symbols` too, then compare the netlist pin by pin (`scripts/netlist_diff.py`) |
+| Inserting text before `(sheet_instances` or `(embedded_fonts` in a sub-sheet lands inside `lib_symbols`: KiCad cannot load the file and the netlist silently loses the whole sheet | Sub-sheets have neither at top level. Insert before the final `)` of the file and count components in the netlist afterwards |
+| Renaming references breaks auto-generated net names: PCB pads keep `Net-(D223-K)` while the schematic now says `Net-(D26-K)`; multi-unit parts use `Net-(U12A-OUTA)` | Rewrite `Net-(REF-` / `unconnected-(REF-` in the PCB with the same map, allowing a unit letter after the number (`scripts/renumber_refs.py` does both) |
+| Swapping a symbol changed the name KiCad picks for a net that has no single driver (`RESET_N` became `LTE_RST`); the PCB then reports pad net mismatches | Diff net names, not only pins. Rename the PCB net to the new name, or add a label that fixes the name |
+| Power symbols imported from Altium share one library symbol across several nets (one `+3V3` bar used for `+3V8`, `VDDH`, ...). The net name follows the Value, but the hidden pin keeps the library name and shows as faint wrong text with hidden pins visible | Give each net its own power symbol whose pin name, Value and description equal the net name |
+| Labels placed mid-wire with the far end dangling (Altium habit): ERC `unconnected_wire_endpoint`, and ERC reports the wire start, not the dangling end | Move the label to the dangling end and turn the text back over the wire. Check both ends before deciding which one is open |
+| A local label and a global label with the same name on one sheet (`same_local_global_label`) | Only connected when they sit on the same wire. Check the netlist for nets split into `/sheet/NAME` and `NAME` before dismissing the warning |
+
+## Renaming references in documents
+
+| Trap | How to avoid it |
+|---|---|
+| Renaming references in documents with a regex hit things that only look like references: part names (`ESP32-C6`), requirement IDs (`R1`, `D2`), radii (`R2,5`), ranges (`C90-C97`, only the first end renamed), and references right after an escaped `
+` in code strings were missed | Scan first and print each hit with context; exclude a preceding `-`; fix ranges and code strings by hand |
 
 ## Libraries, import from Altium, exporting files
 

@@ -11,7 +11,7 @@ that supports it.
 | Skill | Use it for | Needs |
 |---|---|---|
 | [kicad-design-review](skills/kicad-design-review/SKILL.md) | Reviewing a KiCad schematic + PCB before ordering. One script collects DRC, ERC, parity, netlist, board statistics, BOM cross-check and renders. The skill then guides a block-by-block electrical review. | KiCad with `kicad-cli` (validated on 10.0.1) |
-| [kicad-pcb-layout](skills/kicad-pcb-layout/SKILL.md) | Letting an agent place and route a KiCad board while a human approves at three gates. Includes layout rules with the reason behind each one and a geometry audit script. | KiCad with its bundled Python |
+| [kicad-pcb-layout](skills/kicad-pcb-layout/SKILL.md) | Letting an agent place and route a KiCad board while a human approves at three gates. Includes layout rules with the reason behind each one, a geometry audit script, a pin-by-pin netlist diff and a designator renumbering script. | KiCad with its bundled Python |
 | [pcb-release-review](skills/pcb-release-review/SKILL.md) | Checking an Altium manufacturing release (Gerber, drill, BOM, pick and place, schematic PDF) before it is sent to an assembly house. | Python 3, UnRAR for `.rar` packages |
 
 ## What these skills will not do

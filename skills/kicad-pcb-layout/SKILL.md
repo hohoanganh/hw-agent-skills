@@ -44,6 +44,8 @@ first.
 | Quick add of tracks / vias | A KiCad MCP server, if one is connected. The one used so far can add items but **cannot delete** them. Delete with kicad-python |
 | Autorouter | Freerouting 2.5.0. It needs **Java 25** (it does not run on Java 21). Export the DSN with `pcbnew.ExportSpecctraDSN` |
 | Geometry audit | `scripts/layout_audit.py` (this skill) |
+| Proof that a scripted schematic edit kept every connection | `scripts/netlist_diff.py` (this skill): compares two `kicad-cli sch export netlist --format kicadxml` files pin by pin and net name by net name, optionally through a designator map |
+| Renumbering designators (each prefix 1..n by sheet and position) in schematic and PCB together | `scripts/renumber_refs.py` (this skill): also rewrites auto-generated net names in the PCB and writes an Old,New map for `netlist_diff.py --map` and for updating documents |
 | Per-project helper scripts | A layout project usually grows a small set of scripts: placement, GND stitching vias, silkscreen label placement, corner chamfering, turning track bundles into pours, clearance fixes, SES import, pad-by-pad netlist comparison, an HTML board viewer. Keep them in the project. For a new project, copy them and edit the copy, never edit them in place |
 
 Standard check commands (run on the working copy):
