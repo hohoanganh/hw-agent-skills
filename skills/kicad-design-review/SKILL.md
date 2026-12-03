@@ -1,6 +1,6 @@
 ---
 name: kicad-design-review
-description: Review a KiCad hardware design (schematic + PCB) before the board is ordered and answer one question - can it be ordered, and what must be fixed first. Runs DRC, ERC, schematic/PCB parity, netlist export, board statistics, BOM cross-check and renders with one script, then guides a block-by-block electrical review where every claim is backed by a number computed from the design files. Use when the user says "review this board", "check my KiCad project", "design review", "is this ready to order", "pre-order check", "review schematic and layout", "sanity check before fab", or points at a folder containing .kicad_pcb / .kicad_sch files. For Altium release packages use the sibling skill pcb-release-review. For doing the layout itself use kicad-pcb-layout.
+description: Review a KiCad hardware design (schematic + PCB) before the board is ordered and answer one question - can it be ordered, and what must be fixed first. Runs DRC, ERC, schematic/PCB parity, netlist export, board statistics, BOM cross-check and renders with one script, then guides a block-by-block electrical review where every claim is backed by a number computed from the design files. Use when the user says "review this board", "check my KiCad project", "design review", "is this ready to order", "pre-order check", "review schematic and layout", "sanity check before fab", "check the RS-485 port", "is the protection enough", "TVS / surge / ESD review", or points at a folder containing .kicad_pcb / .kicad_sch files. For Altium release packages use the sibling skill pcb-release-review. For doing the layout itself use kicad-pcb-layout.
 license: MIT
 ---
 
@@ -136,6 +136,50 @@ the result of the calculation. Typical blocks and what to compute:
 - Differential pair length mismatch from `board_stats.json`.
 - ESD protection on every pin that leaves the board. Absence is acceptable on a
   development board and a finding on a consumer product. Say which you assumed.
+
+**ESD and surge protection layout** (for every protected connector)
+
+The part number of a TVS says nothing about whether it works on this board. What
+matters is the inductance between the connector pin, the TVS and the ground it clamps
+to. During an IEC 61000-4-2 8 kV contact discharge the current rises about 30 A in under
+1 ns. So every 0.25 nH in the clamp path adds roughly 10 V on top of the TVS clamping
+voltage (TI application note SLVA680). Check and report for each protected line:
+
+| Check | How to measure | Finding when |
+|---|---|---|
+| Order of parts on the net | `netlist.txt` plus track geometry: connector -> (fuse or PTC) -> TVS -> series resistor or common-mode choke -> IC | Any other part sits between connector and TVS |
+| TVS distance to the connector pin | footprint positions in `board_stats.json`, pin to TVS pad | More than about 10 mm. State the distance |
+| No stub to the TVS | The signal trace passes through the TVS pad. It does not branch off to the TVS on a T | A T-branch longer than about 1 mm. The stub's inductance is in series with the clamp |
+| No via between connector and TVS on the signal | track layers along the net | A via before the TVS |
+| TVS ground path | via count and length from the TVS ground pad to the ground plane. Look for at least one via at the pad, ideally two | The ground pad reaches the plane through a thin trace or a single far via |
+| Protected and unprotected trace separation | The trace before the TVS does not run parallel to traces after it or to other signals | Coupling lets the pulse skip the TVS |
+| Rating | TVS working voltage above the line's maximum signal level, including common-mode range | Example: an RS-485 bus at -7 V to +12 V needs an asymmetric part (SM712 class), not a 5 V unidirectional TVS |
+| Surge (IEC 61000-4-5) | Required only for long cables and power inputs. Check the TVS power rating against the stated surge level | A long-cable port with an ESD-only TVS. Say which surge level you assumed |
+
+Report the numbers (mm, number of vias, working voltage against signal range) for each
+connector. Without numbers this check is an opinion. If the layout makes a check
+impossible to measure from the files, list it under "not checked".
+
+**RS-485 ports, field inputs and power inputs**
+
+Open `references/rs485_protection_rules.md` and go through it port by port. It holds the
+rules with their number, source document and reason. Ask its section 1 questions first
+(position on the bus, node count, cable length and rate, whether 24 V shares the cable,
+required IEC levels) in one message. The checks that most often find something:
+
+- Termination fixed at 120 ohm on a node that can sit mid-bus. Four such nodes load the
+  driver with 25 ohm instead of 50 ohm.
+- Fail-safe bias copied from a 5 V example onto a 3.3 V transceiver. Compute the idle
+  differential voltage; it must be at least 200 mV. The classic 750 / 130 / 750 ohm network
+  gives 0.20 V at 5 V and 0.13 V at 3.3 V.
+- TVS breakdown below the common-mode range (at least 13 V for -7 V to +12 V, at least
+  31 V when 24 V runs in the same cable), or a TVS as the only protection against a
+  24 V miswire. A TVS does not survive a DC fault; that needs a fault-protected
+  transceiver or a series current limiter.
+- Field inputs (switches, relay contacts on long wires) wired straight to an MCU pin with
+  no series resistor, filter or clamp.
+
+Use the report block in its section 7 for each port.
 
 **RF**
 - Module antenna position against the board edge, copper under the antenna, and metal
