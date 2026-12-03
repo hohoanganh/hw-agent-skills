@@ -6,6 +6,8 @@ written from boards that were actually built. Each folder under `skills/` follow
 frontmatter, optional `scripts/` and `references/`), so the same files work in any agent
 that supports it.
 
+Bản tiếng Việt: [xem bên dưới](#tiếng-việt).
+
 ## Skills
 
 | Skill | Use it for | Needs |
@@ -32,6 +34,34 @@ want the review to include the layout geometry audit.
 
 Validated on KiCad 10.0.1 on Windows. `kicad_review.py` was run end to end on one public
 open-hardware board. Other platforms and older KiCad versions are untested.
+
+## Tiếng Việt
+
+Bộ Agent Skill cho kỹ sư phần cứng: soát thiết kế, layout và kiểm gói sản xuất PCB, viết ra
+từ những board đã làm thật. Mỗi thư mục trong `skills/` theo định dạng mở
+[Agent Skills](https://agentskills.io/specification) (`SKILL.md` có YAML frontmatter, kèm
+`scripts/` và `references/` nếu cần), nên dùng được với mọi agent hỗ trợ định dạng này.
+
+| Skill | Dùng khi | Cần có |
+|---|---|---|
+| [kicad-design-review](skills/kicad-design-review/SKILL.md) | Soát schematic và PCB KiCad trước khi đặt board. Một script gom DRC, ERC, đối chiếu schematic với PCB, netlist, thống kê board, đối chiếu BOM và ảnh render. Sau đó skill dẫn soát mạch theo từng khối, có luật kèm nguồn cho cổng RS-485 và cho bảo vệ ESD, xung sét, cắm nhầm dây ở I/O hiện trường và đầu vào nguồn. | KiCad có `kicad-cli` (đã kiểm trên 10.0.1) |
+| [kicad-pcb-layout](skills/kicad-pcb-layout/SKILL.md) | Để agent đặt linh kiện và đi dây board KiCad, người duyệt ở ba cổng. Có bộ luật layout kèm lý do của từng luật, script soát hình học, so netlist từng chân trước và sau khi sửa, và script đánh lại designator. | KiCad và Python đi kèm KiCad |
+| [ddr-layout-review](skills/ddr-layout-review/SKILL.md) | Soát bus DRAM (DDR3/DDR4/LPDDR3/LPDDR4) trên board SoC hoặc FPGA. Script lần đồng từ pad bộ điều khiển tới từng pad DRAM, báo lệch độ dài trong byte lane, lệch trong cặp strobe và cặp clock, address so với clock tại từng chip, lớp và via đã đi qua, so với profile điền từ hướng dẫn của hãng. Luật có ghi nguồn và lý do. | KiCad và Python đi kèm KiCad (đã kiểm trên 10.0.1) |
+| [pcb-release-review](skills/pcb-release-review/SKILL.md) | Kiểm gói sản xuất xuất từ Altium (Gerber, drill, BOM, pick and place, schematic PDF) trước khi gửi nhà gia công và lắp ráp. | Python 3, UnRAR cho gói `.rar` |
+
+Những việc các skill này **không** làm:
+
+- Không đo board thật. Mọi kết luận lấy từ file thiết kế và tính toán, và skill soát buộc
+  báo cáo ghi rõ điều đó.
+- Không tự chọn thông số đặt hàng (độ dày, bề mặt, màu). Skill hỏi lại.
+- Không sửa dự án gốc. Script soát chạy trên bản chép.
+
+Cài đặt: chép hoặc liên kết thư mục skill vào thư mục skill của agent, ví dụ
+`~/.claude/skills/`. Muốn phần soát có cả kiểm hình học layout thì đặt `kicad-design-review`
+và `kicad-pcb-layout` cạnh nhau.
+
+Tình trạng: đã kiểm trên KiCad 10.0.1, Windows. `kicad_review.py` đã chạy trọn trên một
+board phần cứng mở công khai. Nền tảng khác và KiCad bản cũ hơn chưa thử.
 
 ## License
 
