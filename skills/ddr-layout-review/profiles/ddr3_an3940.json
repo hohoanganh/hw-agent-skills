@@ -1,0 +1,14 @@
+{
+  "name": "DDR3 baseline, NXP (Freescale) AN3940 Rev. 6, up to 1600 MT/s",
+  "source": "AN3940 'Hardware and Layout Design Considerations for DDR3 SDRAM Memory Interfaces', Rev. 6, 11/2013, Table 1 items 23-36 and 54",
+  "_note": "Baseline only. The SoC vendor's DDR layout guide overrides every number here. Above 1600 MT/s AN3940 tightens DQ-to-DQS to 0.127 mm (5 mil).",
+  "dq_to_dqs_max_mm": 0.508,
+  "dqs_pn_max_mm": 0.127,
+  "ck_pn_max_mm": 0.127,
+  "addr_to_ck_max_mm": 0.254,
+  "lane_to_lane_max_mm": 50.8,
+  "ck_minus_dqs_min_mm": -76.2,
+  "max_lead_mm": 177.8,
+  "same_layers_in_lane": true,
+  "same_via_count_in_lane": true
+}

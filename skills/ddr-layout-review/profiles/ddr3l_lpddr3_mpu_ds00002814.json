@@ -1,0 +1,11 @@
+{
+  "name": "DDR3L / LPDDR3 on a low-speed MPU, Microchip DS00002814A (SAMA5D2 layout recommendations)",
+  "source": "Microchip application note DS00002814A, section 2.3 'DDR Memory'",
+  "_note": "Looser limits written for a 32-bit interface on a ~166 MHz MPU, 6-8 layer board. Do not use for DDR4 / LPDDR4 or faster parts.",
+  "dq_to_dqs_max_mm": 2.54,
+  "dqs_pn_max_mm": 0.508,
+  "ck_pn_max_mm": 0.508,
+  "addr_to_ck_max_mm": 5.08,
+  "same_layers_in_lane": true,
+  "same_via_count_in_lane": true
+}
