@@ -47,7 +47,7 @@ If the project is open in KiCad the script says so. Close and reopen the project
 | Pin count in the name | `SOIC-8_...`, `LQFN-56_...` | pad count is neither N nor N+1 (thermal pad). Skipped for SOT-23, TO-220, SOD-123 because there the number is the package name |
 | Pitch | measured within each pad row | no measured value matches `-P` in the name (off by more than 0.02 mm) |
 | Pad extent | outer edges of the two pad rows against `-LS` in the name | the outer pad extent is shorter than the lead span to the lead tips |
-| Courtyard | layer F/B.CrtYd | none |
+| Courtyard | layer F/B.CrtYd; for SMD footprints, distance from the pads to the courtyard outline | none, or less than 0.1 mm outside the pads. EasyEDA draws it on the pad edge; redraw it outside pads and body, 0.15 mm for 0201/0402 and 0.25 mm for other parts (`kicad-pcb-layout` layout rules section 2 row 11) before the part is placed |
 | 3D model | path in the footprint | absolute path, or the file does not exist |
 | Footprint field of the symbol | must point to `LCSC:<name>` | points to another library |
 

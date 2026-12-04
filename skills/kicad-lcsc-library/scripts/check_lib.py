@@ -87,6 +87,17 @@ def check_fp(pretty, name, proj):
     crt = [g for g in fp.GraphicalItems() if g.GetLayer() in (pcbnew.F_CrtYd, pcbnew.B_CrtYd)]
     if not crt:
         warn.append("no courtyard")
+    elif pads and not any(q.GetAttribute() == pcbnew.PAD_ATTRIB_PTH for q in pads):
+        # EasyEDA draws the courtyard on the pad edge. Target outside pads and body: 0.15 mm for 0201/0402, 0.25 mm for other parts (IPC-7351 nominal).
+        cb = [g.GetBoundingBox() for g in crt]
+        pb = [q.GetBoundingBox() for q in pads]
+        margin = mm(min(min(b.GetLeft() for b in pb) - min(b.GetLeft() for b in cb),
+                        max(b.GetRight() for b in cb) - max(b.GetRight() for b in pb),
+                        min(b.GetTop() for b in pb) - min(b.GetTop() for b in cb),
+                        max(b.GetBottom() for b in cb) - max(b.GetBottom() for b in pb)))
+        info["courtyard_margin"] = round(margin, 3)
+        if margin < 0.1:
+            warn.append("courtyard only %.2f mm outside the pads; redraw it 0.15 mm (0201/0402) or 0.25 mm (other parts) outside pads and body" % margin)
     models = [m.m_Filename for m in fp.Models()]
     info["models"] = models
     for m in models:

@@ -93,6 +93,8 @@ def main():
                     help="search radius for the accompanying GND via (mm)")
     ap.add_argument("--min-text-h", type=float, default=0.8, help="minimum silkscreen text height (mm)")
     ap.add_argument("--min-text-w", type=float, default=0.15, help="minimum silkscreen stroke width (mm)")
+    ap.add_argument("--min-courtyard", type=float, default=0.1,
+                    help="SMD footprint courtyard must sit at least this far outside its pads (mm); target 0.15 for 0201/0402, 0.25 for other parts")
     ap.add_argument("--limit", type=int, default=40, help="maximum number of items printed per finding type")
     ap.add_argument("--between-gap", type=float, default=2.5,
                     help="pad-to-pad gap (mm) at or below which routing a track through the gap is forbidden")
@@ -343,6 +345,26 @@ def main():
             add("silk_text_small", owner=owner, text=t.GetShownText(False)[:30], layer=lname(t.GetLayer()),
                 height_mm=h, stroke_mm=w, at=pt(t.GetPosition()))
 
+    # --- courtyard drawn on the pad edge (EasyEDA imports): the JLC spacing rules then measure pad to pad ---
+    for fp in board.GetFootprints():
+        pads = list(fp.Pads())
+        if not pads or any(q.GetAttribute() == pcbnew.PAD_ATTRIB_PTH for q in pads):
+            continue
+        cy_layer = pcbnew.B_CrtYd if fp.IsFlipped() else pcbnew.F_CrtYd
+        cy = [g.GetBoundingBox() for g in fp.GraphicalItems() if g.GetLayer() == cy_layer]
+        if not cy:
+            add("courtyard_tight", ref=fp.GetReference(), footprint=str(fp.GetFPID().GetLibItemName()), margin_mm=None)
+            continue
+        pb = [q.GetBoundingBox() for q in pads]
+        cx0, cy0 = min(b.GetLeft() for b in cy), min(b.GetTop() for b in cy)
+        cx1, cy1 = max(b.GetRight() for b in cy), max(b.GetBottom() for b in cy)
+        px0, py0 = min(b.GetLeft() for b in pb), min(b.GetTop() for b in pb)
+        px1, py1 = max(b.GetRight() for b in pb), max(b.GetBottom() for b in pb)
+        m = mm(min(px0 - cx0, cx1 - px1, py0 - cy0, cy1 - py1))
+        if m < args.min_courtyard - 1e-6:
+            add("courtyard_tight", ref=fp.GetReference(), footprint=str(fp.GetFPID().GetLibItemName()),
+                margin_mm=round(m, 3))
+
     # --- zones ---
     pc_names = {pcbnew.ZONE_CONNECTION_FULL: "Solid", pcbnew.ZONE_CONNECTION_THERMAL: "Thermal",
                 pcbnew.ZONE_CONNECTION_NONE: "None"}
@@ -370,7 +392,7 @@ def main():
     ERR, WARN = "ERROR", "WARNING"
     levels = {
         "acute_angle": ERR, "off_45": ERR, "micro_segment": ERR, "dangling": ERR,
-        "silk_text_small": ERR, "track_between_pads": ERR,
+        "silk_text_small": ERR, "track_between_pads": ERR, "courtyard_tight": ERR,
         "corner_90": WARN, "collinear_unmerged": WARN, "pad_entry_off_center": WARN,
         "pad_entry_oblique": WARN, "signal_via_no_return": WARN, "net_many_widths": WARN,
         "zone_islands_kept": WARN, "t_junction": WARN, "gnd_zone_smd_solid": WARN,
@@ -380,6 +402,7 @@ def main():
         "micro_segment": f"Micro segment < {args.min_seg} mm", "dangling": "Dangling track end",
         "track_between_pads": f"Track between two pads of one component (gap <= {args.between_gap} mm), needs approval first",
         "silk_text_small": f"Silkscreen text < {args.min_text_h} mm / stroke < {args.min_text_w} mm",
+        "courtyard_tight": f"SMD courtyard missing or < {args.min_courtyard} mm outside the pads (target 0.15 for 0201/0402, 0.25 otherwise)",
         "corner_90": "Hard 90 deg corner", "collinear_unmerged": "Collinear segments not merged",
         "pad_entry_off_center": "Pad entry off-centre", "pad_entry_oblique": "Pad entry at an oblique angle",
         "signal_via_no_return": f"Signal via with no GND via within {args.return_radius} mm",
