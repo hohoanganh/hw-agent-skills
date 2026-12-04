@@ -94,10 +94,12 @@ Read the "4. GERBER + DRILL" part of the `review_release.py` output (it already 
 | Via annular ring | >= 0.1 mm per side, (pad - drill) / 2 |
 | Units and format | Altium exports INCH 2:5. Confirm in the file header |
 
-Via note: the author reads the JLCPCB 2-layer capability as >= 0.3 mm via drill. In the
-author's own orders, 0.2/0.5 mm vias were still accepted with no surcharge. That is
-the author's experience, not the fab's specification. So a 0.2 mm via is a NOTE, not
-an order-blocking fault.
+Via note: JLCPCB prices vias by the tooltip of the "Min via hole size/diameter" field
+on its order page (read 04/12/2026): a hole >= 0.3 mm with a diameter >= 0.4 mm costs
+nothing extra; a hole < 0.3 mm with a diameter <= 0.4 mm carries a surcharge; on a
+multilayer board a 0.2 to 0.25 mm hole with a diameter >= 0.45 mm carries no surcharge
+either. A small via that does not fall in the surcharge band is a NOTE, not an
+order-blocking fault. The order page changes: read the tooltip again when ordering.
 
 The Altium drill TXT holds PTH and NPTH in one file (`;TYPE=PLATED` /
 `;TYPE=NON_PLATED`). For NPTH holes, work out from the coordinates whether they sit on
@@ -140,7 +142,17 @@ Checklist:
 - **Rotation**: the script lists the rotation of U, Q and D parts. Report the IC
   rotations and remind the user: JLCPCB rotates by its own convention. **Always check
   the assembly preview on the JLCPCB site.** It is the number one source of assembly
-  errors.
+  errors. When the preview is off, the user picks one of two fixes: correct the angle
+  in the pick-and-place file, or let JLCPCB rotate by the polarity mark on the
+  silkscreen (**Confirm Parts Placement = Yes** plus a remark, then approve the
+  assembly drawing JLCPCB sends back). The second only works when the silkscreen
+  polarity marks were already checked against the schematic: look at every diode, LED
+  and polarised capacitor in the board view (section 5).
+- **Two BOM lines with the same LCSC part number** (same part, different footprint
+  name): JLCPCB reports a duplicate. Merge them into one line before upload.
+- **Through-hole parts are not no-BOM by default**: JLCPCB hand-solders them for a
+  small fee (an order of 10 boards with two through-hole parts: under 5 USD, quote of
+  12/2026). Ask the user part by part.
 - All parts on one side or on two sides (Layer column in pick-and-place). This
   affects the assembly price.
 
@@ -219,6 +231,13 @@ Leaded HASL also **violates RoHS** if the BOM claims RoHS (quick check: the BOM 
 always has ROHS in the Description column). This fault is common and easy to miss
 because it is outside the Gerber and BOM data. It only shows in the real order
 screenshots.
+
+**When the user is working through the JLCPCB order page** (file upload, BOM tab,
+component placement tab, Quote & Order) and asks for a check at each step: follow
+section 5 of the sibling skill `kicad-jlc-fab` (a checklist per tab, handling parts
+out of stock, the two ways to fix rotation, adding up the quote, the Product
+Description and Remark fields). That section does not depend on KiCad. The agent only
+reads the page; saving the cart, confirming the order and paying are the user's job.
 
 ## 6. Report format
 
