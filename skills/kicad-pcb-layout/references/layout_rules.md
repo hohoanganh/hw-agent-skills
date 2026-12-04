@@ -6,7 +6,8 @@ tables of the delivery.
 
 Rows marked **(house default)** are preferences of the team these rules come from: the assumed fab is JLCPCB,
 with its standard process limits and price points. Change them to match your own fab and taste. The rest is
-general practice.
+general practice. Rules that a published document backs (ST, Murata, Richtek, TI app notes, IPC-2152, the fab's
+capability page) are mapped to that document in `sources.md`, with what the document says and what the rule adds.
 
 ## 1. Fab constraints and board setup
 

@@ -15,6 +15,7 @@ The reviewer **does not route with you**. The reviewer only approves at 3 gates.
   edit, run DRC and the audit again.
 - **Every rule has a reason** (in `references/layout_rules.md`). When a rule does not fit the case, follow the
   reason behind it and say so in the report. Do not apply it mechanically and do not skip it silently.
+  The rules a published document backs are mapped to it in `references/sources.md`; the rest are practice.
 
 ## 0. Before touching the board
 
