@@ -1,0 +1,72 @@
+# Schematic drawing rules, with the reason for each
+
+These rules were settled while redrawing a 9-sheet, 450-part board (power, battery charger, MCU module,
+Ethernet, LTE modem, isolated RS-485 / RS-232, relay I/O) imported from Altium into KiCad, and on a smaller
+2-layer remote I/O board. A rule that does not fit a case is applied by its reason, and the exception is
+written down, not silently skipped.
+
+Tags: **[audit]** = `sch_audit.py` checks it; **[eye]** = check on the PDF / SVG.
+
+## 1. Page
+
+| Rule | Why |
+|---|---|
+| Every sheet A3, the root sheet (sheet symbols only) and any cover or power-tree page included **[audit]** | One paper size prints and reads the same; mixed A4 / A2 sheets shrink text on paper |
+| Title block filled on every sheet: Title, Rev, Date **[audit]** | A printed page must say what and which revision it is |
+| Revision written as `X.Y` (`0.1` first prototype, `1.0` first release) | Sorts and compares as text; old files may carry other forms, keep them |
+| Nothing outside the paper frame **[audit]** | Off-page objects are not printed and get lost |
+| Every object on the 50 mil (1.27 mm) grid: library pins at multiples of 1.27 from the symbol origin, parts, wires, labels **[audit]** | Off-grid ends do not snap; a wire drawn later stops 0.25 mm short of a pin and does not connect. Altium imports keep a 10 mil grid (ERC floods with `endpoint_off_grid`) |
+
+## 2. Blocks
+
+| Rule | Why |
+|---|---|
+| One functional block = one frame (rectangle, default colour), plain title (not bold, not italic) at the top left inside the frame. Power stages may be titled by what they do, e.g. `24V to 3V8@3A` **[eye]** | The sheet reads as a block diagram; the title says the job, not the part number |
+| Signal flow left to right: input on the left, IC in the middle, output on the right; feedback and support parts beside the pins they serve **[eye]** | Same reading direction as the board and as a block diagram |
+| **Inside a block, parts are joined by wires**, not by a label on each pin **[audit]** | A label-per-pin block hides a floating pin: a label used once looks connected. Real case: a buck FB pin on a lone label, converter ran open loop, ERC silent |
+| New parts go next to the block they belong to, not into a "new parts" area | A dump area is where they stay forever, unreviewed |
+| No wire across a part body; crossings without a junction only when unavoidable **[eye]** | Crossings read as joints on a printed page |
+| Decoupling caps in a row at the supply pin they serve, ground symbols below | Reviewer counts caps per pin at a glance |
+| A power-tree page (frames, text, arrows only): solid line = power, dashed arrow = control, dashed frame = not fitted (DNP) | Shows the whole power path on one page without parts |
+
+## 3. Labels and power symbols
+
+| Rule | Why |
+|---|---|
+| Net that stays in one sheet: **local label** (`label`) **[audit]** | Global scope for a local net invites accidental joins with another sheet's net of the same name |
+| Net that crosses sheets: **global label**, and only those **[audit]** | Makes the sheet's interface explicit |
+| **All global labels of a sheet sit in one port frame at the top left.** Each row: global label, a short wire (2.54 mm), a local label of the same name. Global on the left, local on the right. Inside the circuit only local labels **[audit]** | The interface of a sheet is read in one place, like a connector pin list. Adding a cross-sheet signal means adding a row to the frame on **both** sheets |
+| ERC `same_local_global_label` for these rows is expected, not an error | Each row deliberately pairs the two label types |
+| Every named net keeps **one** local label on its wire, lying along the wire (horizontal on a horizontal wire) | Gives the net a readable name in the netlist and on the PCB; more labels than that is label-per-pin again |
+| A label that connects goes at the **end** of a short wire, never in the middle of a wire with a stub beyond it **[audit]** | Altium imports leave a dangling stub past the label: ERC `unconnected_wire_endpoint` by the hundred |
+| Rails by **power symbols**, positive rails named with `+` (`+3V3`, `+24V`, `+VBAT_LTE`); never a global label for a rail **[audit]** | A rail is everywhere; a power symbol is global by nature and reads as a rail |
+| A label with the same name as a power symbol must not be a local label **[audit, ERROR]** | It is not joined to the rail: converting such a global to local cuts the net. Keep it global or replace it by the power symbol |
+| Separate ground symbols per isolation domain (`GND`, `GND_ISO`, chassis) | The isolation barrier is visible on the sheet |
+| Two nets with confusingly close names (`VBAT+` after the fuse vs `BAT+` at the charger output) get a note on the sheet and in the project notes | Real mix-ups happened when editing the power block |
+
+## 4. Symbols and fields
+
+| Rule | Why |
+|---|---|
+| Use the project's / house library symbols; generic `Device:R`, `Device:C` only when the library has nothing, and say so **[audit, INFO]** | One drawing style across the set |
+| House style for passives: resistor as a **zigzag**, non-polarised capacitor as **two thin plates about 2 mm wide**, polarised capacitor keeps its polarity mark, inductor as **four arcs** with pin numbers hidden | Matches the style of the existing Altium sheets the team reads |
+| Swapping a symbol graphic: keep value, footprint and the position of pin 1; compare the netlist before and after | A symbol swap that moves pin ends silently disconnects wires |
+| One field set for the whole project (for example `Manufacturer`, `Manufacturer Part Number`, `LCSC Part Number`, `Package`) | BOM scripts and the order house read one column name; old scripts keep generating old names, check after running them |
+| A value change changes the order code in the same edit | A script once changed R values but kept the old part codes: the board would have been built with a 2.1 V rail instead of 3.9 V |
+| Reason for a non-obvious part choice in a `Design_Note` field, in English | It travels with the part into the BOM and the PCB |
+| DNP parts marked DNP in the field and on the sheet | Assembly and review see the same thing |
+
+## 5. Designators
+
+| Rule | Why |
+|---|---|
+| Capacitors `C`, resistors `R`, **every connector, header and jumper `J`** (not `JP`, `CN`, `P`) **[audit, INFO]** | One prefix per kind; jumpers are connectors to the assembly house |
+| Number per sheet, then by position; one test point type (symbol `TP`, round pad) | Finding a part from its number on a large set |
+| Renaming a designator renames it everywhere: schematic, PCB, auto net names (`Net-(JP7-A)` → `Net-(J7-A)`), design-rule files, documents. Keep a CSV old → new | Notes and reports written before the rename still use old numbers |
+
+## 6. Text
+
+| Rule | Why |
+|---|---|
+| Everything inside design files in **English**, short, ASCII, standard terms (`RS485 ISOLATION`, `DNP`, `KEEP OUT`): labels, sheet names, notes, frame titles, field notes **[audit]** | Read by fabs, other engineers and tools; non-ASCII breaks some exporters and fonts |
+| Text never on top of a part, a wire or another text **[eye]** | Check on the PDF; scripts misjudge text width |
