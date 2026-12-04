@@ -6,6 +6,7 @@ Use this file in section 3 of `SKILL.md` for every RS-485 port, every input wire
 Order of authority: **the transceiver and protection part datasheets > the standards (TIA/EIA-485-A,
 IEC 61000-4-x) > this file**. Every number in a report must name its source. Items marked
 *practice* have no number from a document; report them as observations, not violations.
+Full titles, revisions and download links: `sources.md` in this folder.
 
 | Short name | Document |
 |---|---|

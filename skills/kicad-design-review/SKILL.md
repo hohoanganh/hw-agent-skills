@@ -163,7 +163,8 @@ impossible to measure from the files, list it under "not checked".
 **RS-485 ports, field inputs and power inputs**
 
 Open `references/rs485_protection_rules.md` and go through it port by port. It holds the
-rules with their number, source document and reason. Ask its section 1 questions first
+rules with their number, source document and reason; `references/sources.md` lists every
+document with its revision and download link. Ask its section 1 questions first
 (position on the bus, node count, cable length and rate, whether 24 V shares the cable,
 required IEC levels) in one message. The checks that most often find something:
 
