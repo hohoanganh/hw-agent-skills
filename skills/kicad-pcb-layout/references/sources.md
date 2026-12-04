@@ -18,7 +18,8 @@ Where no link is given, search for the exact title and document number.
 | AN045 | Richtek AN045, *Reducing EMI in buck converters* | January 2016 | https://www.richtek.com/Design%20Support/Technical%20Document/AN045 |
 | SPRAAR7 | TI SPRAAR7, *High-Speed Interface Layout Guidelines* | G, July 2017 | https://www.ti.com/lit/pdf/spraar7 (serves the latest revision, J on 04/12/2026) |
 | SLVA680 | TI SLVA680, *ESD Protection Layout Guide* | - | https://www.ti.com/lit/pdf/slva680 |
-| JLC-CAP | JLCPCB, *PCB Manufacturing & Assembly Capabilities* (web page) | Read when ordering: it changes | https://jlcpcb.com/capabilities/pcb-capabilities |
+| JLC-CAP | JLCPCB, *PCB Manufacturing & Assembly Capabilities* (web page) | Read 03/12/2026 for `jlc_rules.py`; read again when ordering: it changes | https://jlcpcb.com/capabilities/pcb-capabilities |
+| JLC-SMD | JLCPCB help article *Minimum spacing for SMD components* | Version of 09/09/2026 | https://jlcpcb.com/help/article/minimum-spacing-for-smd-components |
 | IPC-2152 | IPC-2152, *Standard for Determining Current Carrying Capacity in Printed Board Design* | - | Sold by IPC; most online track-width calculators implement it |
 
 ## Rule to source
@@ -26,6 +27,7 @@ Where no link is given, search for the exact title and document number.
 | Rule in `layout_rules.md` | What the source says | Source | This skill adds |
 |---|---|---|---|
 | 1. Track, clearance, via, copper to edge **(house default, JLCPCB)** | Minimum track, gap, drill, annular ring and edge clearance for each process | JLC-CAP | Defaults above the minimum, so boards stay on the standard price and process |
+| 1. JLCPCB floor set by `jlc_rules.py` | Minimum track / gap per layer count, via sizes with and without surcharge, hole and annular ring limits, copper to edge, silkscreen limits; spacing between SMD components by package | JLC-CAP, JLC-SMD | The floor goes into the board as DRC rules, at the top of `.kicad_dru`, and is checked rule by rule so no custom rule can undercut it |
 | 1. Power net class: width from the current | Current capacity as a function of width, copper weight and temperature rise | IPC-2152 | 1 oz copper, 10 °C rise as the default case |
 | 2.2 Switching stage: smallest pulsed-current loop, small SW node | Input capacitor placed close to the switching loop cuts radiation and ringing; measured on boards with good and bad placement (sections on input capacitor placement, figures 16 and 39); vias to the ground plane shorten a long top-layer loop | AN045 | Nothing under the inductor |
 | 2.3 Decoupling capacitor next to the supply pin, short path | Place the capacitor near the IC; keep the pattern between IC and capacitor thick and short; wiring and via inductance (ESL(PCB)) reduce the capacitor's effect at high frequency (sections 2, 3.2) | C39E | The number: <= 2 mm, supply track through the capacitor pad first |

@@ -45,6 +45,9 @@ first.
 | Quick add of tracks / vias | A KiCad MCP server, if one is connected. The one used so far can add items but **cannot delete** them. Delete with kicad-python |
 | Autorouter | Freerouting 2.5.0. It needs **Java 25** (it does not run on Java 21). Export the DSN with `pcbnew.ExportSpecctraDSN` |
 | Geometry audit | `scripts/layout_audit.py` (this skill) |
+| Setting and checking the fab floor (JLCPCB) | `scripts/jlc_rules.py` (this skill): `apply` writes the Board Setup constraints and a JLC rule block, `check --drc` proves KiCad reads the rule file and that no rule is looser than the floor |
+| Which power zones carry current, which only sense a level | `scripts/pour_audit.py` (this skill, read-only) |
+| Islands and area of every zone per layer, before / after a change | `scripts/zone_islands.py` (this skill, read-only) |
 | Proof that a scripted schematic edit kept every connection | `scripts/netlist_diff.py` (this skill): compares two `kicad-cli sch export netlist --format kicadxml` files pin by pin and net name by net name, optionally through a designator map |
 | Renumbering designators (each prefix 1..n by sheet and position) in schematic and PCB together | `scripts/renumber_refs.py` (this skill): also rewrites auto-generated net names in the PCB and writes an Old,New map for `netlist_diff.py --map` and for updating documents |
 | Per-project helper scripts | A layout project usually grows a small set of scripts: placement, GND stitching vias, silkscreen label placement, corner chamfering, turning track bundles into pours, clearance fixes, SES import, pad-by-pad netlist comparison, an HTML board viewer. Keep them in the project. For a new project, copy them and edit the copy, never edit them in place |
@@ -72,6 +75,14 @@ classes (Default / Power / project-specific classes), via 0.3/0.5 mm, clearances
 high with 0.15 mm stroke (via size and text size are house defaults, change them to your fab and taste). Board
 outline and mounting holes from the enclosure drawing. Save the constraints as a `.kicad_dru` file so that DRC
 enforces the rules instead of memory.
+Do not type the fab floor by hand: `scripts/jlc_rules.py apply <board> [--courtyard]` (on the working copy) writes
+the Board Setup constraints for the layer count and inserts the JLC rule block at the **top** of `.kicad_dru`,
+keeping the project's own rules after it (a later rule wins in KiCad, so project rules override the floor).
+The component spacing block (`--courtyard`) defaults to error level; lowering it to warning is the reviewer's
+decision per board (`--spacing-severity warning`). Leave the option out and the next `apply` keeps the level in
+the file. After every edit of the rule file run `jlc_rules.py check <board> --drc`: it exits 1 when Board Setup,
+a net class or a custom rule is below the JLC floor, or when KiCad does not read the rule file at all (see
+`references/kicad_traps.md`).
 
 **S2. Placement** in the order of section 2 of the rules: fixed mechanical parts, power stage, MCU + crystal +
 decoupling, RF, interfaces and protection, everything else. After placement run DRC (courtyards), then deliver
