@@ -8,7 +8,9 @@ Every number in a report must name its source.
 |---|---|
 | AN3940 | NXP (Freescale) AN3940 Rev. 6, *Hardware and Layout Design Considerations for DDR3 SDRAM Memory Interfaces*, 2013 |
 | DS00002814 | Microchip DS00002814A, *SAMA5D2 Layout Recommendations*, section 2.3 DDR Memory |
-| SPRAAR7 | TI SPRAAR7, *High-Speed Interface Layout Guidelines* (general high-speed, not DDR-specific) |
+| SPRAAR7 | TI SPRAAR7G, *High-Speed Interface Layout Guidelines*, 2017 (general high-speed, not DDR-specific) |
+
+Full titles, revisions and download links: `sources.md` in this folder.
 
 Units: 1 mil = 0.0254 mm. 1 inch = 25.4 mm.
 

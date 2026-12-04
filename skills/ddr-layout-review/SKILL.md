@@ -32,7 +32,7 @@ Fill a profile from the guide: copy `profiles/template_vendor_guide.json`, put e
 reference in `source`, delete keys you have no number for. Two baselines ship with the skill:
 `ddr3_an3940.json` (NXP AN3940, DDR3 up to 1600 MT/s) and `ddr3l_lpddr3_mpu_ds00002814.json` (Microchip, low-speed
 MPU). There is **no** built-in DDR4 or LPDDR4 profile on purpose: those limits depend on the controller and are
-usually given in ps.
+usually given in ps. Titles, revisions and download links of the baseline documents: `references/sources.md`.
 
 ## 1. Before routing: placement and plan review
 
