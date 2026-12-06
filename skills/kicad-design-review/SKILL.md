@@ -68,6 +68,11 @@ How to read the tool output:
 - **Library warnings** (`lib_symbol_issues`, `footprint_link_issues`, `lib_footprint_issues`)
   appear in bulk when the project libraries are not installed on the review machine. Report
   the count once and move on.
+- **Project library**: list the library nicknames used (`lib_id` in the sheets, `(footprint "nick:...` and
+  `(model` paths in the board). More than one symbol and one footprint library, a library of another project, or
+  3D models in the KiCad install folder is a level 2 finding: the board cannot be rebuilt without those files, and
+  fixing a part there changes other boards. The fix is `kicad-schematic/scripts/project_lib_sym.py` plus
+  `kicad-pcb-layout/scripts/project_lib_fp.py`.
 - **Format upgrade**: when the source was made in an older KiCad, DRC ran on an upgraded
   copy. Say which version the file came from and which version checked it.
 - **BOM**: designators on the board but not in the BOM are either logos and fiducials or

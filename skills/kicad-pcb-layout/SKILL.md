@@ -31,6 +31,13 @@ The reviewer **does not route with you**. The reviewer only approves at 3 gates.
    wrong choice here scraps the whole batch. In the same question ask for what only the user knows: enclosure and
    board size, fixed positions of connectors, buttons, LEDs and mounting holes, which side the fab assembles
    (usually the top side only), which parts are hand-soldered.
+5. **One library per project.** The board takes its footprints and 3D models from `<project>.pretty` and
+   `<project>.3dshapes` in the project folder, holding only what this board uses; `fp-lib-table` has that one
+   entry. Updating a footprint to fix this board must not change any other board, and the project must not depend
+   on the KiCad install folder for 3D. A board that still points elsewhere is converted with
+   `scripts/project_lib_fp.py` (exports from the board, see section 1) together with
+   `kicad-schematic/scripts/project_lib_sym.py`. A new part goes into the same library
+   (`kicad-lcsc-library` does that).
 
 ## 1. Tools
 
@@ -50,6 +57,7 @@ first.
 | Islands and area of every zone per layer, before / after a change | `scripts/zone_islands.py` (this skill, read-only) |
 | Proof that a scripted schematic edit kept every connection | `scripts/netlist_diff.py` (this skill): compares two `kicad-cli sch export netlist --format kicadxml` files pin by pin and net name by net name, optionally through a designator map |
 | Renumbering designators (each prefix 1..n by sheet and position) in schematic and PCB together | `scripts/renumber_refs.py` (this skill): also rewrites auto-generated net names in the PCB and writes an Old,New map for `netlist_diff.py --map` and for updating documents |
+| Moving a board onto its own project library | `scripts/project_lib_fp.py` (this skill, KiCad's Python, dry run without `--write`): exports every footprint the board uses into `<project>.pretty` **from the board** (board copies are often hand-edited after import; reloading them from an old library undoes that), copies external 3D models into `<project>.3dshapes`, rewrites footprint ids and model paths in the `.kicad_pcb` as text, leaves `fp-lib-table` with one entry. Then DRC: `lib_footprint_mismatch` should list only footprints edited one by one. Checked on a 108-part, 2-layer board: 28 footprints, 8 model files, mismatches 31 → 5 |
 | Per-project helper scripts | A layout project usually grows a small set of scripts: placement, GND stitching vias, silkscreen label placement, corner chamfering, turning track bundles into pours, clearance fixes, SES import, pad-by-pad netlist comparison, an HTML board viewer. Keep them in the project. For a new project, copy them and edit the copy, never edit them in place |
 
 Standard check commands (run on the working copy):

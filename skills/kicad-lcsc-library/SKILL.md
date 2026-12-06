@@ -26,17 +26,29 @@ environment variable `EASYEDA2KICAD` to the `easyeda2kicad` executable in that v
 ## 2. Import and check
 
 ```
-python scripts/lcsc_import.py --project <project folder> C83783 C2040 C2671361 [--lib LCSC] [--overwrite] [--no-table]
+python scripts/lcsc_import.py --project <project folder> C83783 C2040 C2671361 [--lib NAME] [--overwrite] [--no-table]
 ```
+
+**Parts go into the project's own library**, not into a separate `LCSC` library: one library per project, holding
+only the parts that project uses, so that fixing a part for one board never changes another
+(`kicad-schematic`, `references/drawing_rules.md` section 4). `NAME` defaults to the stem of the `.kicad_pro`; the
+library is `<project>/NAME.kicad_sym`, `NAME.pretty`, `NAME.3dshapes`. A project without a library gets one. A
+project still pointing at several libraries is converted first with `kicad-schematic/scripts/project_lib_sym.py`
+and `kicad-pcb-layout/scripts/project_lib_fp.py`.
 
 The script:
 
-1. Calls `easyeda2kicad --full --project-relative` with the project as working directory. The library goes to `<project>/lib/LCSC.kicad_sym`, `LCSC.pretty`, `LCSC.3dshapes`.
-2. Adds the library to the project's `sym-lib-table` and `fp-lib-table` (path `${KIPRJMOD}/lib/...`). An existing entry is left as is.
-3. Runs `check_lib.py` with KiCad's Python: reads every newly imported symbol and its footprint.
-4. Renders symbol and footprint SVGs into `<project>/lib/_check/`.
+1. Stops if the project is open in KiCad (`.lck` file): it writes the project library.
+2. Calls `easyeda2kicad --full --project-relative` into a staging library `<project>/lib/_import`.
+3. Runs `check_lib.py` with KiCad's Python on the staging library and renders symbol and footprint SVGs into `<project>/lib/_check/`.
+4. Merges the parts into the project library: Footprint fields become `NAME:<footprint>`, 3D paths
+   `${KIPRJMOD}/NAME.3dshapes/...`, model files copied. A symbol or footprint already there with the same name is
+   kept unless `--overwrite`. Runs `kicad-cli sym upgrade` on the library (easyeda2kicad writes the 2021 format),
+   then deletes the staging files.
+5. Adds `NAME` to `sym-lib-table` and `fp-lib-table` if missing.
 
-If the project is open in KiCad the script says so. Close and reopen the project so KiCad reads the new library tables.
+Checked 06/12/2026 on an existing project library (35 symbols, 28 footprints): C2671361 (THVD1450, SOIC-8) merged,
+36 symbols, Footprint field and 3D path point into the project library, the library still loads in `kicad-cli`.
 
 ## 3. What the script checks
 
@@ -49,7 +61,7 @@ If the project is open in KiCad the script says so. Close and reopen the project
 | Pad extent | outer edges of the two pad rows against `-LS` in the name | the outer pad extent is shorter than the lead span to the lead tips |
 | Courtyard | layer F/B.CrtYd; for SMD footprints, distance from the pads to the courtyard outline | none, or less than 0.1 mm outside the pads. EasyEDA draws it on the pad edge; redraw it outside pads and body, 0.15 mm for 0201/0402 and 0.25 mm for other parts (`kicad-pcb-layout` layout rules section 2 row 11) before the part is placed |
 | 3D model | path in the footprint | absolute path, or the file does not exist |
-| Footprint field of the symbol | must point to `LCSC:<name>` | points to another library |
+| Footprint field of the symbol | must point into the imported library (`NAME:<name>` after the merge) | points to another library |
 
 ## 4. What the script does NOT check, do it by hand
 
@@ -81,6 +93,7 @@ Not checked yet: placing these footprints on a real board and comparing them wit
 |---|---|
 | Without `--project-relative`, 3D models point to an absolute path, and on another machine the models are lost | The script always passes this flag, and runs with the project as working directory |
 | `--output` pointing to a folder that does not exist makes easyeda2kicad stop with an error | The script creates `lib/` first |
+| A separate `LCSC` library per project, or one shared by several projects, breaks the one-library rule: updating a part there changes every board that uses it | Import into the project library (default since 12/2026); move an old `LCSC` library into it with `project_lib_sym.py` / `project_lib_fp.py` |
 | A part already in the library is skipped by easyeda2kicad, not updated | Add `--overwrite` to fetch it again |
 | The Manufacturer field contains Chinese text | Harmless; edit it if a BOM sent to a customer must be in English |
 | Measuring pitch across two different pad rows gives a wrong number (SOT-23-3 gives 0.95 instead of 1.9) | `check_lib.py` measures within each row |
