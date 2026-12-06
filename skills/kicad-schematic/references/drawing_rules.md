@@ -61,6 +61,7 @@ Tags: **[audit]** = `sch_audit.py` checks it; **[eye]** = check on the PDF / SVG
 | Rule | Why |
 |---|---|
 | Capacitors `C`, resistors `R`, **every connector, header and jumper `J`** (not `JP`, `CN`, `P`) **[audit, INFO]** | One prefix per kind; jumpers are connectors to the assembly house |
+| IC and box symbols: designator (`U1`) **outside the body, above it, right-aligned** to the body's right edge; value / part number (`STM32F030K6T6`) **outside the body, below it, right-aligned** the same way. Fields justified right, one grid step (1.27 mm) clear of the body and of pin tips on that side, never inside the box. When bottom pins run down to ground symbols, the value goes under the ground symbols and their rail names **[eye]** | Text inside the body mixes with the pin names; a fixed corner lets a reviewer find the reference and part number of every IC without searching |
 | Number per sheet, then by position; one test point type (symbol `TP`, round pad) | Finding a part from its number on a large set |
 | Renaming a designator renames it everywhere: schematic, PCB, auto net names (`Net-(JP7-A)` → `Net-(J7-A)`), design-rule files, documents. Keep a CSV old → new | Notes and reports written before the rename still use old numbers |
 
