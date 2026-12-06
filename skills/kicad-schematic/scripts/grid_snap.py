@@ -11,6 +11,7 @@ Fields of a symbol or label move with their owner. lib_symbols, notes and graphi
 Line endings are kept. Always compare netlists before / after with net_groups.py.
 """
 import collections
+import math
 import os
 import re
 import sys
@@ -23,7 +24,10 @@ G = 1.27
 
 
 def snap(v):
-    return round(round(v / G) * G, 4)
+    # Round half up, not Python's round-half-to-even: a point exactly half a step off (imported sheets often are)
+    # must move the same way as every point a whole number of steps away from it, or a sheet box and its pins,
+    # or a wire and the pin it ends on, are rounded apart.
+    return round(math.floor(round(v / G, 6) + 0.5) * G, 4)
 
 
 def fmt(v):
@@ -127,12 +131,28 @@ for f in sorted(x for x in os.listdir(D) if x.endswith('.kicad_sch')):
                 if abs(snap(x) - x) > 1e-6 or abs(snap(y) - y) > 1e-6:
                     edits.append((m.start(1), m.end(2), fmt(snap(x)) + ' ' + fmt(snap(y))))
                     rep[h + '_point'] += 1
-        elif h == 'sheet':
+        elif h == 'sheet' and own_at is not None:
+            # KiCad keeps a sheet pin on the edge of its box and pulls it back there on load. Snapping the pins
+            # alone left them inside the box: wires snapped to the new point, the pin went back, 17 nets opened
+            # (Tiny Tapeout demo, sheet at x 234.315 = half a step). So move the box, and the pins with it.
+            dx, dy = at_edit(own_at)
+            shift_fields(cs, ce, dx, dy)
+            rep['sheet' if abs(dx) + abs(dy) > 1e-6 else 'sheet_ok'] += 1
+            size = next((ks for ks, ke in kids if head(t, ks) == 'size'), None)
+            if size is not None:
+                w, hgt = map(float, re.match(r'\(size ([-\d.]+) ([-\d.]+)', t[size:size + 64]).groups())
+                if abs(snap(w) - w) > 1e-6 or abs(snap(hgt) - hgt) > 1e-6:
+                    rep['sheet_size_off_grid'] += 1   # pins on the far edges stay off grid; resize by hand
             for ks, ke in kids:
                 if head(t, ks) == 'pin':
                     for ps, pe in children(t, ks, ke):
                         if head(t, ps) == 'at':
-                            rep['sheet_pin'] += at_edit(ps) != (0, 0)
+                            m = re.match(r'\(at [-\d.]+ [-\d.]+ ([-\d.]+)', t[ps:ps + 64])
+                            rot = int(float(m.group(1))) % 180 if m else 0
+                            x, y = map(float, AT.match(t, ps).groups())
+                            # along the edge: snap; across the edge: follow the box
+                            nx, ny = (x + dx, snap(y)) if rot == 0 else (snap(x), y + dy)
+                            rep['sheet_pin'] += at_edit(ps, nx - x, ny - y) != (0, 0)
     for s, e, new in sorted(edits, reverse=True):
         t = t[:s] + new + t[e:]
     if edits and WRITE:
