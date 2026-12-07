@@ -41,6 +41,8 @@ Tags: **[audit]** = `sch_audit.py` checks it; **[eye]** = check on the PDF / SVG
 | A label that connects goes at the **end** of a short wire, never in the middle of a wire with a stub beyond it **[audit]** | Altium imports leave a dangling stub past the label: ERC `unconnected_wire_endpoint` by the hundred |
 | Rails by **power symbols**, positive rails named with `+` (`+3V3`, `+24V`, `+VBAT_LTE`); never a global label for a rail **[audit]** | A rail is everywhere; a power symbol is global by nature and reads as a rail |
 | A label with the same name as a power symbol must not be a local label **[audit, ERROR]** | It is not joined to the rail: converting such a global to local cuts the net. Keep it global or replace it by the power symbol |
+| Avoid **four-way junctions**: no point where wires leave in all four directions. Split it into two T-joints at least one grid step apart (move the part or the power symbol to one side) **[eye]** | A junction dot is small; on a faded print four wires meeting read as two wires crossing without a connection |
+| Power symbols **point up**, ground symbols **point down**, never sideways. Where the anchor sits under other parts or text, extend the wire to free space and put the symbol there. A `PWR_FLAG` on a ground net hangs down too **[eye]** | A rail read at a glance: up is supply, down is return. A sideways symbol reads like a label or a connector pin |
 | Separate ground symbols per isolation domain (`GND`, `GND_ISO`, chassis) | The isolation barrier is visible on the sheet |
 | Two nets with confusingly close names (`VBAT+` after the fuse vs `BAT+` at the charger output) get a note on the sheet and in the project notes | Real mix-ups happened when editing the power block |
 
