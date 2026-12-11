@@ -19,7 +19,6 @@ Bản tiếng Việt: [xem bên dưới](#tiếng-việt).
 | [kicad-jlc-fab](skills/kicad-jlc-fab/SKILL.md) | Exporting a JLCPCB order package from KiCad in one command (zipped Gerber + drill, BOM and CPL with the JLC columns), then cross-checking BOM against CPL, missing LCSC numbers, bottom-side and hand-soldered parts, polarity marks against the schematic and surcharged vias, and walking the user through each tab of the JLCPCB order page. | KiCad with `kicad-cli` and its bundled Python |
 | [kicad-lcsc-library](skills/kicad-lcsc-library/SKILL.md) | Pulling symbol, footprint and 3D model for LCSC part numbers into a project library with easyeda2kicad, registering it in the project tables, and checking pin count against pad count, pitch and pad size against the footprint name, courtyard and 3D paths. | Python 3 with `easyeda2kicad`, KiCad |
 | [kicad-thermal-sim](skills/kicad-thermal-sim/SKILL.md) | Steady-state 3D thermal simulation of a KiCad board with KiTherm, run from the command line: a power table with the source of every number becomes a project file, the board is meshed and solved, and the skill reports part temperatures, rises and thermal resistances as simulated, not measured. Includes the mesh settings and traps found on a real 2-layer board. | KiTherm v0.2.0 (GPL-3.0) in its own Python environment, KiCad 10 |
-| [pcb-release-review](skills/pcb-release-review/SKILL.md) | Checking an Altium manufacturing release (Gerber, drill, BOM, pick and place, schematic PDF) before it is sent to an assembly house. | Python 3, UnRAR for `.rar` packages |
 
 ## What these skills will not do
 
@@ -55,7 +54,6 @@ từ những board đã làm thật. Mỗi thư mục trong `skills/` theo đị
 | [kicad-jlc-fab](skills/kicad-jlc-fab/SKILL.md) | Xuất gói đặt JLCPCB từ KiCad bằng một lệnh (Gerber + drill nén zip, BOM và CPL đúng cột JLC), rồi đối chiếu BOM với CPL, dòng thiếu mã LCSC, linh kiện mặt dưới và linh kiện hàn tay, dấu cực trên lụa so với schematic, via tính phí, và đi cùng người đặt qua từng tab của trang đặt hàng JLCPCB. | KiCad có `kicad-cli` và Python đi kèm KiCad |
 | [kicad-lcsc-library](skills/kicad-lcsc-library/SKILL.md) | Lấy symbol, footprint và model 3D theo mã LCSC vào thư viện riêng của dự án bằng easyeda2kicad, đăng ký vào bảng thư viện của dự án, rồi kiểm số chân so với số pad, bước chân và cỡ pad so với tên footprint, courtyard và đường dẫn model 3D. | Python 3 có `easyeda2kicad`, KiCad |
 | [kicad-thermal-sim](skills/kicad-thermal-sim/SKILL.md) | Mô phỏng nhiệt xác lập 3D cho board KiCad bằng KiTherm, chạy bằng dòng lệnh: bảng công suất (ghi nguồn của từng con số) thành file dự án, chia lưới, giải, báo nhiệt độ, độ tăng nhiệt và nhiệt trở từng linh kiện, ghi rõ là số mô phỏng chưa đo. Có thông số lưới và các bẫy gặp trên một board 2 lớp thật. | KiTherm v0.2.0 (GPL-3.0) trong môi trường Python riêng, KiCad 10 |
-| [pcb-release-review](skills/pcb-release-review/SKILL.md) | Kiểm gói sản xuất xuất từ Altium (Gerber, drill, BOM, pick and place, schematic PDF) trước khi gửi nhà gia công và lắp ráp. | Python 3, UnRAR cho gói `.rar` |
 
 Những việc các skill này **không** làm:
 

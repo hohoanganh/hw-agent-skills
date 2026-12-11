@@ -1,6 +1,6 @@
 ---
 name: kicad-pcb-layout
-description: Lay out a KiCad PCB as an agent (component placement, routing, copper zones, silkscreen) under written geometry rules and fab constraints, with a human reviewer approving at three gates. Every fix round ships with measurements, namely kicad-cli DRC and the bundled layout_audit.py geometry audit (acute angles, micro segments, dangling ends, off-centre pad entry, tracks between pads, signal vias without a return via, small silkscreen text), plus images for review. Use when the user says "lay out this board", "route the PCB", "place the components", "placement", "do the PCB in KiCad", "clean up the routing after the autorouter", "Freerouting", "teardrops", "copper pour", "fix the silkscreen", "make the board look tidy", or points at a .kicad_pcb file that needs layout work. For boards in other EDA tools only the rules apply, not the tooling. Before ordering, hand over to the sibling skill pcb-release-review.
+description: Lay out a KiCad PCB as an agent (component placement, routing, copper zones, silkscreen) under written geometry rules and fab constraints, with a human reviewer approving at three gates. Every fix round ships with measurements, namely kicad-cli DRC and the bundled layout_audit.py geometry audit (acute angles, micro segments, dangling ends, off-centre pad entry, tracks between pads, signal vias without a return via, small silkscreen text), plus images for review. Use when the user says "lay out this board", "route the PCB", "place the components", "placement", "do the PCB in KiCad", "clean up the routing after the autorouter", "Freerouting", "teardrops", "copper pour", "fix the silkscreen", "make the board look tidy", or points at a .kicad_pcb file that needs layout work. For boards in other EDA tools only the rules apply, not the tooling. Before ordering, hand over to the sibling skills kicad-design-review and kicad-jlc-fab.
 license: MIT
 ---
 
@@ -75,7 +75,7 @@ kicad-cli pcb drc --format json --severity-all --schematic-parity --refill-zones
 ```
 S1 Setup -> S2 Placement -> [GATE A] -> S3 Critical routing -> S4 Remaining routing + cleanup
    -> S5 Zones, stitching vias, teardrops -> S6 Silkscreen -> [GATE B] -> fix review comments -> [GATE C]
-   -> pcb-release-review
+   -> kicad-design-review -> kicad-jlc-fab
 ```
 
 **S1. Setup.** Board Setup per `references/layout_rules.md` section 1: stackup with the agreed layer count, net
@@ -124,7 +124,7 @@ schematic.
 > **GATE B: review of the complete layout.** Evidence pack as in section 3 below. Fix the review comments and
 > rerun every check.
 > **GATE C** is the same pack after the fixes, plus a list "what was changed for which comment". After approval,
-> switch to the sibling skill `pcb-release-review` to check the order package.
+> switch to the sibling skills `kicad-design-review` and `kicad-jlc-fab` to check and export the order package.
 
 ## 3. Evidence pack for every delivery (Gates B and C)
 

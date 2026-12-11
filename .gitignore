@@ -2,3 +2,6 @@ __pycache__/
 *.pyc
 _review_tmp/
 kicad_review_*/
+
+# Skill cho Altium: chi giu tren may, khong dua len repo cong khai
+skills/pcb-release-review/

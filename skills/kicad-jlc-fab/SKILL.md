@@ -1,6 +1,6 @@
 ---
 name: kicad-jlc-fab
-description: Export a JLCPCB order package from a KiCad project with one command - Gerber + drill in a zip, BOM and CPL with the columns JLC expects - then cross-check the BOM against the CPL, report rows without an LCSC part number, bottom-side parts, split out hand-soldered parts, check polarity marks and vias that cost extra, and walk the person placing the order through each step of the JLC order page (file upload, BOM, component placements, quote). Use when the user says "export gerbers from KiCad", "export files for JLC", "make BOM and CPL for JLC", "prepare a KiCad board for ordering", "JLC assembly order", "KiCad pick and place", "centroid file", "kicad-cli export", "check the JLC order page", "check the JLC price again", "which parts do I hand solder", "JLC says out of stock", or points at a folder with a .kicad_pcb and wants to order the board. For Altium projects use the sibling skill pcb-release-review (section 5 here still applies); to review the design before exporting use kicad-design-review.
+description: Export a JLCPCB order package from a KiCad project with one command - Gerber + drill in a zip, BOM and CPL with the columns JLC expects - then cross-check the BOM against the CPL, report rows without an LCSC part number, bottom-side parts, split out hand-soldered parts, check polarity marks and vias that cost extra, and walk the person placing the order through each step of the JLC order page (file upload, BOM, component placements, quote). Use when the user says "export gerbers from KiCad", "export files for JLC", "make BOM and CPL for JLC", "prepare a KiCad board for ordering", "JLC assembly order", "KiCad pick and place", "centroid file", "kicad-cli export", "check the JLC order page", "check the JLC price again", "which parts do I hand solder", "JLC says out of stock", or points at a folder with a .kicad_pcb and wants to order the board. To review the design before exporting use kicad-design-review.
 license: MIT
 compatibility: KiCad 10 (kicad-cli), standard Python 3; the two board check scripts need KiCad's bundled Python (pcbnew). Run on Windows 11 with KiCad 10.0.1.
 metadata:
@@ -150,7 +150,7 @@ Write into the fabrication notes and the review log of the package: the paramete
 Board thickness, solder mask colour, surface finish, copper weight and quantity: **always ask**. The thickness must fit the enclosure slot.
 For a board with QFN/DFN or pitch <= 0.65 mm, recommend ENIG **(house default)**. Also ask, do not decide: which parts are hand-soldered,
 offset the rotation or let JLC rotate, keep or drop optional paid items. Record the agreed parameters in the project's fabrication
-notes, following the convention of `pcb-release-review` (`Fabrication_Notes_*.txt`).
+notes (`Fabrication_Notes_*.txt`).
 
 ## 7. Verified on which real boards
 
@@ -179,5 +179,4 @@ notes, following the convention of `pcb-release-review` (`Fabrication_Notes_*.tx
 
 - Design review before exporting: sibling skill `kicad-design-review`.
 - Layout: `kicad-pcb-layout`.
-- Altium packages: `pcb-release-review`. Its `gerber_stats.py` reads KiCad Gerbers, but reports GKO/TXT as missing because it assumes Altium file extensions.
 - Symbols / footprints from an LCSC part number: `kicad-lcsc-library`. Symbols imported with that skill already carry an `LCSC Part` field, so the BOM comes out with every order part number.
