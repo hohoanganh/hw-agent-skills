@@ -86,6 +86,14 @@ version they were seen on.
 | Renaming references in documents with a regex hit things that only look like references: part names (`ESP32-C6`), requirement IDs (`R1`, `D2`), radii (`R2,5`), ranges (`C90-C97`, only the first end renamed), and references right after an escaped `
 ` in code strings were missed | Scan first and print each hit with context; exclude a preceding `-`; fix ranges and code strings by hand |
 
+## Local History (File > Local History, the `.history` folder)
+
+| Trap | How to avoid it |
+|---|---|
+| **Restoring a snapshot deletes everything the snapshot does not contain**, including files and folders Local History never tracked. Restoring the schematic to a snapshot that held only the `.kicad_sch` files deleted the `.kicad_pcb`, `.kicad_pro`, `.kicad_dru`, `.kicad_sym`, both library tables, the `.pretty` and `.3dshapes` folders and a folder of scripts and review images kept next to the project. The files are deleted outright, not moved to the Windows Recycle Bin (KiCad 10.0.1) | Before a restore, copy the whole project folder somewhere else. To get one old file back, do not restore the project: `git -C .history log -- <file>`, then `git -C .history show <commit>:<file> > <copy>`. After a restore, list the folder and compare it with the listing from before |
+| Local History stores files with LF line endings while the project files on Windows are CRLF: the sizes differ by exactly the line count and the hashes never match, even when the content is the same | Compare after converting CRLF to LF, or compare size plus line count. The "Pre-restore backup" commit holds the state just before the restore |
+| A restored schematic can carry symbol instance paths that point at the root UUID of **another project** (`(path "/<foreign root uuid>/<sheet uuid>"`, a snapshot built from a copy of another project), and the sheet boxes in the root file lose their `(instances … (page "N"))` blocks. KiCad reports no error and the part count is right, but **the netlist drops every unlabelled net** (186 to 84 nets, 765 to 562 pins on one board). ERC only adds `wire_dangling`; DRC parity reports hundreds of `net_conflict` | After a restore, or after copying sheets from another project, compare the `(uuid …)` at the top of the root file with the `(path "/…` entries in the sub-sheets, and compare the netlist with the previous one (`kicad-schematic/scripts/net_groups.py`). Fix: replace the foreign root UUID with the real one in every sub-sheet and add an `instances` block back to each sheet box |
+
 ## Libraries, import from Altium, exporting files
 
 | Trap | How to avoid it |
