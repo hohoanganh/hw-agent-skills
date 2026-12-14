@@ -36,6 +36,10 @@ Three files are written to `--out`:
 | `<name>_BOM_JLC.csv` | `Comment, Designator, Footprint, JLCPCB Part #`, grouped by value + footprint + LCSC part number, DNP excluded; two rows with the same LCSC part number are merged into one |
 | `<name>_CPL_JLC.csv` | `Designator, Mid X, Mid Y, Layer, Rotation`, in mm, rotation offset added if one was declared |
 
+**Release package** (one folder per board, `01_Schematic` … `04_Source_Files` plus `<MODEL>_<REV>_Release.md`):
+layout in `references/release_package.md`, built by `scripts/release_pack.py` after step 1 (and step 3 if parts are
+hand-soldered).
+
 ## 2. Read the result
 
 **Gerber.** The script reports the number of copper layers and warns when top copper, bottom copper,
