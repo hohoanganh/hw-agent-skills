@@ -9,7 +9,8 @@ the sheets look the same afterwards. Every symbol instance gets lib_id `<LIB>:<n
 footprints into `<LIB>.pretty`). Unused cache entries are dropped.
 
 Names: the part name after the library nickname; names made by KiCad's Altium importer
-(`root_0_mirrored_PC817_MyLib.SchLib`, `+3V3_BAR`) are shortened. Symbols that end with the same name and identical
+(`root_0_mirrored_PC817_MyLib.SchLib`, `root_1_BC817_MyLib.IntLib`, `+3V3_BAR`) are shortened; `/` and `:` in a
+name become `_`. Symbols that end with the same name and identical
 graphics and pins are merged into one; same name but different drawing gets `_2`, `_3`. Give a JSON file
 {"old short name": "new name"} with --names to name shared symbols by function (`R`, `C`, `LED`): a capacitor
 symbol named after a 100 nF part number but used for 10 uF parts misleads every reader.
@@ -84,12 +85,15 @@ def head(s, i):
 
 def short_name(libid):
     lib, name = libid.split(":", 1)
-    m = re.match(r"root_\d+_(?:mirrored_)?(.+)_%s\.(?:SchLib|SCHLIB)$" % re.escape(lib), name)
+    # Symbols read from an .IntLib come as root_0_<part>_<lib>.IntLib, from a .SchLib as ..._<lib>.SchLib
+    m = re.match(r"root_\d+_(?:mirrored_)?(.+)_%s\.(?:SchLib|IntLib)$" % re.escape(lib), name, re.I)
     if m:
         name = m.group(1)
     elif lib.endswith("-altium-import"):
         name = re.sub(r"_BAR$", "", name)
-    return RENAME.get(name, name)
+    name = RENAME.get(name, name)
+    # '/' and ':' are not allowed in a KiCad symbol name (lib_id separator, path separator)
+    return re.sub(r"[/:]", "_", name)
 
 
 def body(defn):
