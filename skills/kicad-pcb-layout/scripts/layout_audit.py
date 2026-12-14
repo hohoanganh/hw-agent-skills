@@ -344,6 +344,13 @@ def main():
         if h < args.min_text_h - 1e-6 or w < args.min_text_w - 1e-6:
             add("silk_text_small", owner=owner, text=t.GetShownText(False)[:30], layer=lname(t.GetLayer()),
                 height_mm=h, stroke_mm=w, at=pt(t.GetPosition()))
+        # angle the text is actually drawn at (footprint angle and Keep upright included): only
+        # 0 (left to right) and 90 (bottom to top) read; 180 is upside down, 270 reads top to bottom.
+        # Symbols with no letter or digit ("+", "-", "~") look the same either way: skipped.
+        d = round(t.GetDrawRotation().AsDegrees()) % 360
+        if 90 < d < 360 and any(ch.isalnum() for ch in t.GetShownText(False)):
+            add("silk_text_upside_down", owner=owner, text=t.GetShownText(False)[:30], layer=lname(t.GetLayer()),
+                drawn_deg=d, keep_upright=t.IsKeepUpright(), at=pt(t.GetPosition()))
 
     # --- courtyard drawn on the pad edge (EasyEDA imports): the JLC spacing rules then measure pad to pad ---
     for fp in board.GetFootprints():
@@ -392,7 +399,7 @@ def main():
     ERR, WARN = "ERROR", "WARNING"
     levels = {
         "acute_angle": ERR, "off_45": ERR, "micro_segment": ERR, "dangling": ERR,
-        "silk_text_small": ERR, "track_between_pads": ERR, "courtyard_tight": ERR,
+        "silk_text_small": ERR, "silk_text_upside_down": ERR, "track_between_pads": ERR, "courtyard_tight": ERR,
         "corner_90": WARN, "collinear_unmerged": WARN, "pad_entry_off_center": WARN,
         "pad_entry_oblique": WARN, "signal_via_no_return": WARN, "net_many_widths": WARN,
         "zone_islands_kept": WARN, "t_junction": WARN, "gnd_zone_smd_solid": WARN,
@@ -402,6 +409,7 @@ def main():
         "micro_segment": f"Micro segment < {args.min_seg} mm", "dangling": "Dangling track end",
         "track_between_pads": f"Track between two pads of one component (gap <= {args.between_gap} mm), needs approval first",
         "silk_text_small": f"Silkscreen text < {args.min_text_h} mm / stroke < {args.min_text_w} mm",
+        "silk_text_upside_down": "Silkscreen text upside down / reading top to bottom (drawn at 180 or 270 degrees)",
         "courtyard_tight": f"SMD courtyard missing or < {args.min_courtyard} mm outside the pads (target 0.15 for 0201/0402, 0.25 otherwise)",
         "corner_90": "Hard 90 deg corner", "collinear_unmerged": "Collinear segments not merged",
         "pad_entry_off_center": "Pad entry off-centre", "pad_entry_oblique": "Pad entry at an oblique angle",

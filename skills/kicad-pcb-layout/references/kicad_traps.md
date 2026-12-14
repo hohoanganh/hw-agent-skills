@@ -9,6 +9,7 @@ version they were seen on.
 
 | Trap | How to avoid it |
 |---|---|
+| A reference designator at 180 degrees with "Keep upright" off prints upside down on the silkscreen. DRC says nothing and a small 3D render hides it | A label placement script sets the drawn angle (`GetDrawRotation`) to 0 or 90 and calls `SetKeepUpright(True)`; `layout_audit.py` reports `silk_text_upside_down` (symbols with no letter or digit, such as "+", are skipped) |
 | DRC without a zone refill does not see unconnected items that depend on zone fills (it reported 0 while 2 were really open) | Always pass `--refill-zones` |
 | `--schematic-parity` reports 0 mismatches at error level but hundreds of net-name warnings | Run with `--severity-all`. The proof of correct connectivity is a pad-by-pad netlist comparison: a small script that reads the schematic netlist and the board and lists every pad whose net differs |
 | The "unrouted" count in the Freerouting log is far from the real number of unconnected items | Import the SES, refill zones, run DRC |
