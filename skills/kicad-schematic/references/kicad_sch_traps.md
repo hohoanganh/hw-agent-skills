@@ -25,6 +25,7 @@ KiCad 10.0.1 unless noted. Add new traps with the date.
 | KiCad on Windows writes CRLF. Reading in text mode and writing back turns the whole file into LF; the diff shows every line | Python: open with `newline=''` for read and write; compare the diff with the backup, only edited lines may differ | 2026-11 |
 | Auto net names of multi-unit parts carry the unit letter: `Net-(U22A-…)` | A regex that renames designators must accept the unit letter | 2026-11 |
 | Script changes a value but keeps the old order code | Change value and code together; check code against value before every BOM export | 2026-11 |
+| The board changed first (a button removed, test points added during layout) and the schematic has to follow. A new symbol with a fresh uuid makes parity report the board's footprint as extra and the symbol's as missing until "Update PCB from Schematic" is run | Give the new symbol the uuid that ends the footprint's path on the board (`(path "/<sheet uuid>/<symbol uuid>")`) and the same reference; parity is then 0 without touching the board. Render the block: a rewritten note can run past its frame | 2026-12 |
 | A script reported "all placed" while the check tool disagreed | Trust kicad-cli (ERC, netlist), not the count a script prints about itself | 2026-11 |
 
 ## Altium imports

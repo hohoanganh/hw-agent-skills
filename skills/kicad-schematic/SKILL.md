@@ -141,6 +141,10 @@ kicad-cli sch export pdf -o check.pdf <copy>/<root>.kicad_sch   # look at it
 - Look at the PDF or SVG. A script can produce a netlist-correct sheet with text on top of parts or mirrored
   fields; only the picture shows it.
 
+Before handing the schematic to layout, list parts that may be redundant (0 ohm placeholders, stacked decoupling,
+DNP footprints): `kicad-design-review/scripts/redundant_parts.py after.net`. Removing a part is cheap now and costs
+re-routing later.
+
 Report with numbers: "netlist 343/343 pin groups unchanged, ERC 218 → 50 (`unconnected_wire_endpoint`
 171 → 2), 0 parts joined only by labels". Say what was not checked (for example: not opened in the KiCad GUI).
 

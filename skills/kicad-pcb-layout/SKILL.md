@@ -24,7 +24,11 @@ The reviewer **does not route with you**. The reviewer only approves at 3 gates.
 2. **Do not write a file that is open.** A `~*.lck` file next to the `.kicad_pcb` means KiCad has it open. Work on
    a copy in a local folder outside any cloud-synced directory (sync clients lock files), wait for the user to
    close KiCad, then copy back. Before overwriting the real file, save a dated backup copy in the project
-   (for example `backup/<description>_<date>.kicad_pcb`).
+   (for example `backup/<description>_<date>.kicad_pcb`). Keep an untouched copy of the project file as it was
+   when you started, and byte-compare the project file with it just before copying back: users open KiCad during
+   a long session, and a difference means they saved changes that your copy would erase. Then apply your change to
+   their version instead. After copying, compare again (project file = checked copy), and run the final DRC on a
+   fresh copy of the whole project (board, every sheet, `.pretty`, `.3dshapes`), not on your working copy.
 3. If the board is maintained in parallel in KiCad and another EDA tool, after editing one side state what the
    other side now lacks.
 4. **Ask, do not decide**: layer count, board thickness, solder mask colour, surface finish, copper weight. A
@@ -104,6 +108,15 @@ decoupling, RF, interfaces and protection, everything else. After placement run 
 
 **S3. Route the critical nets first, by hand or script, then lock them**: switching power current loops, crystal,
 50 ohm RF, differential pairs (USB, Ethernet), high-current paths. Do not give these to the autorouter.
+
+**Routing by script, block by block, as a rebuild pipeline.** When the agent routes by hand (no autorouter), keep
+the approved placement as a base file and write one script per block (power, MCU, Ethernet, audio, RS-485, the
+rest), then zones, pour + stitching vias, silkscreen. A build script copies the base and runs them in order. A
+placement fix or a footprint change is then a rebuild of a few minutes instead of re-routing by hand, and each
+block's DRC + audit numbers can be compared run to run. Each script places tracks by named pad (`'C122.1'`) and a
+few way points, never by copying coordinates from a screenshot. Steps that touch the footprints themselves (3D
+model offsets, silkscreen trims) belong in the pipeline too, or the next rebuild loses them. Used on a 4-layer,
+263-part board: 9 block scripts, about 1260 tracks, rebuild 5 to 10 minutes.
 
 **S4. Remaining routing.** Freerouting for ordinary signals, with the S3 tracks locked in the DSN. Do not route a
 track between two pads of one component. Where passing through is truly unavoidable, ask the reviewer first

@@ -192,6 +192,36 @@ Use the report block in its section 7 for each port.
   nearby: mounting screws, connectors, battery. Measure distances from footprint positions
   in `board_stats.json`.
 
+**Parts that may be redundant** (cheapest to settle before layout, still worth a pass before ordering)
+
+```
+python scripts/redundant_parts.py <work-folder>/netlist.xml [--json redundant.json]
+```
+
+It reads the netlist `kicad_review.py` wrote (`kicadxml`), or any `kicad-cli sch export netlist` file, and lists
+candidates only:
+0 ohm links and closed solder jumpers (with the pin they sit in series with), two-pin parts shorted to one net,
+parts of 2 to 4 pins with a pin alone on its net, parts with no net, same-value parts in parallel between the same two
+nets, several resistors from one signal to the same rail, DNP / excluded parts. Judge each one and give a reason
+in the report:
+
+- A 0 ohm link in series with **one pin only** (a crystal drive pin, a reserved pin that must go to ground) is a
+  placeholder. Removing it shortens the track and drops a part. Keep it only if someone will actually fit a
+  value there.
+- A 0 ohm link that joins two grounds or a shield to ground (`CHS_GND`, a connector shell, a single-point return)
+  is a design choice, usually an EMC option. Keep it and say so; do not count it as waste.
+- A solder jumper in series with a termination resistor is a user option. Keep.
+- Parallel decoupling: find the IC pin each capacitor serves (nearest pad on the same rail). Several 100 nF parts
+  at **one** pin, or three or more at the output of one converter, are the usual waste; one per supply pin is not.
+- DNP parts keep their pads on the board. Ask whether the option will ever be used; a large DNP footprint (a
+  supercapacitor next to a fitted battery) costs board area. A DNP minimum load on an unregulated isolated
+  converter is worth keeping.
+- IC pins without a net are not in the list on purpose; check NC / reserved pins against the datasheet in the
+  MCU block above.
+
+Seen on a 263-part, 4-layer board: 8 links, 10 parallel groups, 3 DNP. Two links (crystal drive, reserved pin)
+and about 5 capacitors were real candidates; the other links were ground and shield options.
+
 **Documentation defects**
 - Datasheet fields pointing at the wrong part, value fields that disagree with the
   datasheet link, silkscreen revision and date. They do not stop an order but they mislead
