@@ -17,7 +17,12 @@ mm = pcbnew.ToMM
 def symbols(path):
     s = open(path, encoding="utf-8").read()
     res = {}
-    for m in re.finditer(r'\n  \(symbol\s+"([^"]+)"(.*?)(?=\n  \(symbol\s+"|\n\)\s*$)', s, re.S):
+    # One indent level = a top-level symbol; deeper = its unit sub-symbols.
+    # easyeda2kicad writes two spaces, KiCad 10 rewrites the file with tabs as
+    # soon as it saves the library, so both have to match or the check silently
+    # finds nothing.
+    top = r'\n(?:  |\t)\(symbol\s+"'
+    for m in re.finditer(top + r'([^"]+)"(.*?)(?=' + top + r'|\n\)\s*$)', s, re.S):
         body = m.group(2)
         props = dict(re.findall(r'\(property\s+"([^"]+)"\s+"([^"]*)"', body))
         pins = re.findall(r'\(pin\s+\w+\s+\w+.*?\(number\s+"([^"]+)"', body, re.S)
@@ -37,6 +42,18 @@ def check_fp(pretty, name, proj):
     warn = []
     pads = list(fp.Pads())
     info = {"pads": len(pads)}
+    # An unknown layer token in the .kicad_mod (e.g. "F.Courtyard") is mapped to layer "Rescue".
+    # The library still loads, but a board holding that footprint does not (kicad-cli exit 3).
+    try:
+        rescue = pcbnew.Rescue
+    except AttributeError:
+        rescue = None
+    bad = [g for g in fp.GraphicalItems() if (rescue is not None and g.GetLayer() == rescue)
+           or g.GetLayerName() == "Rescue"]
+    bad += [q for q in pads if q.GetLayerSet().Contains(rescue)] if rescue is not None else []
+    if bad:
+        warn.append("%d item(s) on layer Rescue (unknown layer token in the file) - a board "
+                    "containing this footprint will fail to load; fix the token, e.g. F.CrtYd" % len(bad))
     # Dimensions encoded in EasyEDA footprint names: SOIC-8_L4.9-W3.9-P1.27-LS6.0
     prefix = name.split("_")[0]
     # SOT-23, TO-220, SOD-123...: the number is the package name, not the pin count.
@@ -101,7 +118,13 @@ def check_fp(pretty, name, proj):
     models = [m.m_Filename for m in fp.Models()]
     info["models"] = models
     for m in models:
-        if not m.startswith("${KIPRJMOD}"):
+        if m.startswith("kicad-embed://"):
+            # The STEP/WRL file is embedded in the .kicad_mod itself, in its
+            # (embedded_files ...) block. There is no path to resolve, and the
+            # model travels with the footprint. Footprints read out of an
+            # Altium .PcbLib arrive this way.
+            info.setdefault("embedded_models", []).append(m)
+        elif not m.startswith("${KIPRJMOD}"):
             warn.append("3D model uses an absolute path: " + m)
         elif not os.path.isfile(m.replace("${KIPRJMOD}", proj)):
             warn.append("3D model file not found: " + m)
