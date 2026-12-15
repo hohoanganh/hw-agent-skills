@@ -139,6 +139,10 @@ schematic.
 > **GATE C** is the same pack after the fixes, plus a list "what was changed for which comment". After approval,
 > switch to the sibling skills `kicad-design-review` and `kicad-jlc-fab` to check and export the order package.
 
+Entry conditions, package contents, what the reviewer checks and the possible outcomes of each gate, plus how to
+handle a part change that arrives while a gate is open: `references/review_gates.md`. A gate is passed only by an
+explicit approval of that gate.
+
 ## 3. Evidence pack for every delivery (Gates B and C)
 
 Put images and the report **inside the project folder** (for example `review/<date>/`) and send them to the
