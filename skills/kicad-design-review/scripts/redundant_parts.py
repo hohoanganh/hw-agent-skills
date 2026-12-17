@@ -162,6 +162,9 @@ def main(path, out=None):
 
 
 if __name__ == '__main__':
+    # values carry the ohm sign; a Windows console (cp1252) cannot print it
+    if hasattr(sys.stdout, 'reconfigure'):
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     a = sys.argv[1:]
     o = None
     if '--json' in a:

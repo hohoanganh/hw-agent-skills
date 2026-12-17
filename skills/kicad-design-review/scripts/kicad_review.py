@@ -25,7 +25,8 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
-HERE = os.path.dirname(os.path.abspath(__file__))
+# realpath: the skill folder is often a junction / symlink into a repo, and the sibling skills live in the repo
+HERE = os.path.dirname(os.path.realpath(__file__))
 EXE = ".exe" if os.name == "nt" else ""
 # kicad-cli 10.0.1 reported 3 or 5 of the same 6 hole-clearance violations on identical
 # input, varying run to run. Several runs are merged to reduce the miss rate.
