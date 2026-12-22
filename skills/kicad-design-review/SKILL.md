@@ -106,6 +106,19 @@ the result of the calculation. Typical blocks and what to compute:
 - Ceramic capacitors lose most of their capacitance under DC bias in small packages. A
   22 uF 6.3 V 0603 part at 5 V is far below 22 uF. Ask for the bias curve of the real part.
 
+**Linear regulators and rails that can be fed twice**
+- Dissipation (Vin - Vout) x I against the package: 250 C/W for a SOT-23-5 gives about 0.4 W at 25 C. When one LDO
+  feeds others, add their currents. If the load current is unknown, state the current the regulator can stand and list
+  it as open.
+- A chip with an internal regulator whose core pins are also brought out: an external supply on those pins runs in
+  parallel with the internal one. Ask the maker, and give the first power-up a step where the external one is off.
+- **A module or package pin can be bonded to several die pads, of different supplies.** Read the bonding or package
+  table, not only the pin name: a pin called `VDDH_FLASH` that also carries two `VDDH` pads ties both rails together
+  inside the chip. Fatal when one of them can be switched to 5 V, and it spoils a current measurement through a jumper.
+- When a rail changes value (5 V option removed, battery instead of 3.3 V), recompute every divider fed from it against
+  the threshold of the pin it drives, at the highest supply of that pin.
+- List the jumpers without which a rail does not exist, with their default position.
+
 **Switching regulators**
 - Recompute the output: Vout = Vref x (1 + R_top / R_bottom), with Vref from the
   datasheet. Then the spread from resistor tolerance and Vref tolerance. A feedback resistor
@@ -135,6 +148,11 @@ the result of the calculation. Typical blocks and what to compute:
 - Decoupling on every supply pin. Pull-ups on I2C. Pin functions against the datasheet
   alternate-function table when a peripheral is assigned.
 - Nets with a single pin that are not marked as no-connect.
+- Push buttons with 4 pads: which pads are joined inside comes from the maker's drawing, not from the library symbol. The
+  wrong pairing holds reset low for ever, and nothing in DRC or ERC shows it.
+- A reset button on the output of a supervisor needs an open-drain supervisor.
+- **Is the programming or debug port still there with the parts that will really be fitted?** Check again each time a
+  header moves to "not fitted".
 
 **USB and external connectors**
 - USB-C: one 5.1 k resistor to ground on each CC pin for a device.

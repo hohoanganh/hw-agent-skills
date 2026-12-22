@@ -119,6 +119,7 @@ The person ordering works in their own browser; the agent reads the page (page t
 - **Out of stock**: find a replacement with the same package, same pinout and a voltage range that covers the circuit; change it in the **schematic and PCB** and export again, not only in the CSV, so the next order does not go back to the old part. Write the old -> new pair and the differences (tolerance, manufacturer) into the fabrication notes.
 - Stock checked yesterday is not stock today: the stock shown on the BOM page at order time is what counts.
 - The number of Extended parts sets the Feeders Loading fee in the quote (section 5.4).
+- Before going to the page: `python scripts/jlc_stock.py <BOM>.csv --boards N` lists the stock of every line, lowest first, and marks parts with less than twice the need. It uses the undocumented endpoints of the web pages; the BOM tab still decides.
 
 ### 5.3 Component Placements tab: rotation
 

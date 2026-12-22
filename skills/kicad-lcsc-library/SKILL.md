@@ -69,6 +69,7 @@ Checked 06/12/2026 on an existing project library (35 symbols, 28 footprints): C
 - **Thermal pad and thermal vias** of QFN, DFN: EasyEDA usually has no vias, and sometimes no segmented paste windows.
 - **Pin 1 and the orientation of polarized parts** in the SVG images.
 - **Symbol pinout** against the pin table in the datasheet, especially for ICs with many pins and parts sold under one number in different packages.
+- Getting the datasheet by script: `https://www.lcsc.com/datasheet/<Cxxxx>.pdf` answers with an HTML viewer page. The real file is the `https://datasheet.lcsc.com/datasheet/pdf/<hash>.pdf` link inside that page. Check that the download starts with `%PDF`. Some are scans without text: render the page and read the picture.
 - **The LCSC part number is the part you want.** Check the MPN and Manufacturer fields in the symbol.
 
 ## 5. Verified on which parts
