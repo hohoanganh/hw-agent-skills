@@ -1,6 +1,6 @@
 # RS-485 ports and protection of field I/O: rules with number, source and reason
 
-Use this file in section 3 of `SKILL.md` for every RS-485 port, every input wired to the field
+Use this file in the electrical review for every RS-485 port, every input wired to the field
 (switches, sensors, relays on long cables) and every mains or 24 V power input.
 
 Order of authority: **the transceiver and protection part datasheets > the standards (TIA/EIA-485-A,
@@ -14,7 +14,7 @@ Full titles, revisions and download links: `sources.md` in this folder.
 | AXELSON | J. Axelson, *Designing RS-485 Circuits*, Circuit Cellar issue 107, June 1999 |
 | ISL-OVP | Intersil white paper, *Over-Voltage Protection for RS-485 Bus Nodes*, 2016 |
 | BOURNS-485 | Bourns application note, *Implementing Advanced Circuit Protection Technologies for RS-485 Ports* (TBU, GDT, TVS), 2010 |
-| SLVA680 | TI SLVA680, *ESD Protection Layout Guide* (already used in `SKILL.md`) |
+| SLVA680 | TI SLVA680, *ESD Protection Layout Guide* (already used in `electrical_checks.md`) |
 | SLAA593 | TI SLAA593, *ADC Input Protection*, 2013 |
 | DK-INPUT | Solutions Cubed for Digi-Key, *Protecting Inputs in Digital Electronics*, 2012 |
 | SLYY094 | TI SLYY094, *Overcurrent protection enables more efficient and reliable systems*, 2016 |
@@ -67,7 +67,7 @@ Full titles, revisions and download links: `sources.md` in this folder.
 | DC miswiring is not a transient | A TVS rated 600 W at 1 ms absorbs about 6 kW at 10 us but only about 200 W at 10 ms | ISL-OVP fig. 2 | 24 V on the same terminal block as A/B, protected only by a TVS. Needs a fault-protected transceiver (±60 V class) or a series current limiter (PTC, TBU) ahead of the TVS |
 | Multi-stage protection for exposed lines | Line side GDT -> series current limiter (TBU trips at 100 mA within 1 us in BOURNS-485's example) -> TVS -> transceiver; a fuse per line if sustained power cross is expected | BOURNS-485 | A GDT alone (too slow for ESD) or a TVS alone on an outdoor or long-cable port. Check the order of parts along the net |
 | Surge rating against the stated level | TVS or GDT peak current at 8/20 us against the IEC 61000-4-5 level | BOURNS-485 | No level stated: report "surge not assessed" |
-| Layout of the clamp path | See the ESD and surge layout table in `SKILL.md` section 3 | SLVA680 | Any row of that table fails |
+| Layout of the clamp path | See the ESD and surge layout table in `electrical_checks.md` | SLVA680 | Any row of that table fails |
 
 ## 5. Digital and analog inputs from the field
 

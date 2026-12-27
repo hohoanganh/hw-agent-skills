@@ -260,7 +260,7 @@ def main():
     out("  2. Upload the Gerber zip to JLC, compare the size and layer count JLC reads with the board.")
     out("  3. Agree which parts are hand-soldered, split them with jlc_hand_solder.py (rebuilds from this folder, do not edit the CSV files by hand).")
     out("  4. Check silkscreen polarity marks against the circuit (pin1_dir.py), only then check rotation in JLC's assembly preview.")
-    out("  5. Rotation: offset with JLC_ROT / --rot, or let JLC rotate (Confirm Parts Placement). The person ordering decides, see SKILL.md section 5.3.")
+    out("  5. Rotation: offset with JLC_ROT / --rot, or let JLC rotate (Confirm Parts Placement). The person ordering decides, see references/order_page.md section 3.")
 
 
 if __name__ == "__main__":
