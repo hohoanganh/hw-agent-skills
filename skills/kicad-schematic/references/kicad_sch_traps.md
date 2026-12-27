@@ -49,3 +49,12 @@ KiCad 10.0.1 unless noted. Add new traps with the date.
 |---|---|---|
 | `kicad-cli` run on the project folder leaves lock files; the user's KiCad then reports the file as open elsewhere | Run it on a copy | 2026-11 |
 | Cloud sync restored an older file from another machine under the main name and renamed the newer one `<name>-<machine>.<ext>` | Before writing, look for such conflict copies and check the file dates; merge pair by pair, keep the newer | 2026-12 |
+## Found on an imported SoC schematic (KiCad 10.0.6, 2026-12)
+
+| Trap | How to avoid | Date |
+|---|---|---|
+| `(in_pos_files yes)` written into a symbol of a `.kicad_sch`: KiCad 10.0.6 does not load the sheet any more | After every scripted edit load the sheet with `kicad-cli sch export netlist` before going on | 2026-12 |
+| A symbol instance with a `lib_name` that points to no entry in `lib_symbols` loses its pins; the sheet still opens | Compare the number of pins per part before and after | 2026-12 |
+| A leftover wire of 0.165 mm: ERC reports an open end where nothing is visible | List wires shorter than half a grid step and delete them | 2026-12 |
+| GND symbols with an empty Value create nets such as `NetC1_1` instead of GND | After an import list all power symbols with an empty Value | 2026-12 |
+| `footprint_link_issues` in bulk after moving to a project library: the footprint filter of the symbol still has the old names | Update `ki_fp_filters` together with the Footprint field | 2026-12 |

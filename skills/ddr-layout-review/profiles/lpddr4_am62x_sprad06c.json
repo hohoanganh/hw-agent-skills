@@ -1,0 +1,11 @@
+{
+  "name": "LPDDR4 reference numbers from the TI AM62x guide - NOT the limits of another SoC",
+  "source": "SPRAD06C, AM62x DDR Board Design and Layout Guidelines, LPDDR4 routing tables",
+  "_note": "For comparison when the SoC vendor publishes no skew numbers. Say in the report that they belong to the AM62x. The guide allows up to 150 ps inside a lane but aims below 20 ps; dq_to_dqs_max_ps holds the 20. No matching between lanes. CK longer than every DQS. Give the delay of your own stackup in delay_ps_per_mm_outer / _inner or with --ps-outer / --ps-inner: without it the ps limits are not checked and the script says so.",
+  "dq_to_dqs_max_ps": 20,
+  "dqs_pn_max_ps": 1.5,
+  "ck_pn_max_ps": 0.75,
+  "ck_minus_dqs_min_mm": 0,
+  "max_vias_per_net": 2,
+  "same_via_count_in_lane": true
+}

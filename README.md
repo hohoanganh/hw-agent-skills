@@ -1,6 +1,6 @@
 # hw-agent-skills
 
-Agent Skills for KiCad hardware work, written from boards that were actually built. Each folder under `skills/` follows
+Agent Skills for KiCad hardware work, written from real board projects. Each folder under `skills/` follows
 the open [Agent Skills](https://agentskills.io/specification) format. Tiếng Việt: [bên dưới](#tiếng-việt).
 
 | Step | Skill | What it does |
@@ -11,6 +11,7 @@ the open [Agent Skills](https://agentskills.io/specification) format. Tiếng Vi
 | Layout | [ddr-layout-review](skills/ddr-layout-review/SKILL.md) | DRAM bus lengths measured per chip against the vendor guide |
 | Check | [kicad-thermal-sim](skills/kicad-thermal-sim/SKILL.md) | Steady-state 3D thermal simulation with KiTherm |
 | Check | [kicad-design-review](skills/kicad-design-review/SKILL.md) | Can the board be ordered, and what to fix first |
+| Enclosure | [enclosure-cnc-fit](skills/enclosure-cnc-fit/SKILL.md) | Does the board slide into the CNC case, and can the case be milled |
 | Order | [kicad-jlc-fab](skills/kicad-jlc-fab/SKILL.md) | Gerber, BOM and CPL for JLCPCB, checked up to the order page |
 
 They do not measure a real board, do not choose fabrication parameters (they ask), and review scripts work on a copy of
@@ -19,14 +20,14 @@ the project.
 **Install:** link or copy the skill folders into your agent's skills directory, for example `~/.claude/skills/`. Keep them
 side by side: some call scripts of another. Requirements are in each `SKILL.md`.
 
-**Validated** on KiCad 10.0.1, Windows 11. Boards and results: [VALIDATION.md](VALIDATION.md).
+**Validated** on KiCad 10.0.1 and 10.0.6, Windows 11. Boards and results: [VALIDATION.md](VALIDATION.md).
 
 **Layout of a skill:** `SKILL.md` holds the workflow, `references/` the rules, checklists and traps read only when needed,
 `scripts/` the tools.
 
 ## Tiếng Việt
 
-Bộ Agent Skill cho việc phần cứng bằng KiCad, viết ra từ những board đã làm thật.
+Bộ Agent Skill cho việc phần cứng bằng KiCad, viết ra từ những dự án board thật.
 
 | Bước | Skill | Làm gì |
 |---|---|---|
@@ -36,12 +37,13 @@ Bộ Agent Skill cho việc phần cứng bằng KiCad, viết ra từ những b
 | Layout | [ddr-layout-review](skills/ddr-layout-review/SKILL.md) | Đo độ dài bus DRAM tới từng chip, so với hướng dẫn của hãng |
 | Kiểm | [kicad-thermal-sim](skills/kicad-thermal-sim/SKILL.md) | Mô phỏng nhiệt xác lập 3D bằng KiTherm |
 | Kiểm | [kicad-design-review](skills/kicad-design-review/SKILL.md) | Board đặt được chưa, phải sửa gì trước |
+| Vỏ | [enclosure-cnc-fit](skills/enclosure-cnc-fit/SKILL.md) | Mô phỏng lắp board vào vỏ nhôm CNC, soát góc dao không vào được |
 | Đặt hàng | [kicad-jlc-fab](skills/kicad-jlc-fab/SKILL.md) | Xuất Gerber, BOM, CPL cho JLCPCB và kiểm tới tận trang đặt hàng |
 
 Các skill không đo board thật, không tự chọn thông số đặt hàng (sẽ hỏi lại), và script soát chạy trên bản chép.
 
 **Cài đặt:** liên kết hoặc chép các thư mục skill vào thư mục skill của agent, ví dụ `~/.claude/skills/`. Nên đặt cạnh nhau
-vì có skill gọi script của skill khác. Đã kiểm trên KiCad 10.0.1, Windows 11; chi tiết ở [VALIDATION.md](VALIDATION.md).
+vì có skill gọi script của skill khác. Đã kiểm trên KiCad 10.0.1 và 10.0.6, Windows 11; chi tiết ở [VALIDATION.md](VALIDATION.md).
 
 ## License
 

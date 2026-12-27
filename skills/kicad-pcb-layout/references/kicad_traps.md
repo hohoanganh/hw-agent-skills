@@ -19,6 +19,19 @@ with the KiCad version; a trap that belongs to one project stays in that project
 | A later rule in `.kicad_dru` wins over an earlier one (same constraint type, same matching objects). An unconditional rule at the end of the file overrides every conditional rule above it (HV, isolation, ...) | Put the fab floor block at the **top** of the file; project rules come after it |
 | The violation description in the DRC JSON is not reliable about which rule fired: a `track_width` violation caught by a custom rule still says "board setup constraints" (a `hole_clearance` violation names the rule correctly) | Do not filter violations by rule name. To learn which rule fires, toggle the rule on a copy |
 
+### Found on an 8-layer SoC board (KiCad 10.0.6, 2026-12)
+
+| Trap | How to avoid it |
+|---|---|
+| 576 imported footprints had **no courtyard**: bodies lay on top of each other and DRC was clean. Rules with `intersectsCourtyard()` never fired either | `footprint_health.py` right after the import; add courtyards before placing. Confirm with the STEP model, not only with courtyards |
+| All 68 pads of a QFN had no solder paste after an Altium import; nothing reports it | `footprint_health.py`, line `no_paste` |
+| A Kelvin or feedback track has the **same net name** as the rail it measures. A zone or a router joins the two at the wrong place, and DRC sees one net | List the parts that `footprint_health.py` calls `same_net_part`, look at each sense track by eye. Better: a net tie in the schematic so the sense line has its own name |
+| DRC stops counting at 199 per type (499 for unconnected items) | A count of exactly 199 or 499 is "at least" |
+| A check ran into its time limit and the **old** report was read as the new one | Delete the report first, or write each run to a new name |
+| DRC on a copy without its `.kicad_pro` filled the zones with default clearances: 56 false unconnected items | Copy the whole project folder |
+| Counting "vias in pads" by comparing centres found 2 of 316 | Test the via against the pad shape (`footprint_health.py` does). The number decides the via-filling option of the order |
+| Two supply domains 0.3 mm apart, and an isolator placed the wrong way round, passed because no rule named the domains | Before gate A: one `clearance` rule per pair of domains, and a table of the measured smallest distance per pair |
+
 ## Editing the board with pcbnew / kicad-python
 
 | Trap | How to avoid it |
@@ -56,6 +69,15 @@ with the KiCad version; a trap that belongs to one project stays in that project
 | KiCad 10: `b.GetBoardPolygonOutlines(poly)` is missing an argument, `TransformOvalToPolygon` is gone, `pcbnew.WriteDRCReport` hangs | `GetBoardPolygonOutlines(poly, True)`; `track.TransformShapeToPolygon(poly, layer, clearance, maxError, pcbnew.ERROR_INSIDE)`; run DRC with `kicad-cli` |
 | `PCB_TEXT.GetBoundingBox()` is about 1.75 x the text height (it includes line spacing): a silkscreen placement script thinks a dense board has no room left | Compute a tight box yourself: height `(lines - 1) x 1.62 h + h + stroke`, width from the bbox. Treat tented vias as soft obstacles (avoid them first, overlap only when nothing else fits) |
 | A Bash heredoc used to patch a script with `\n` or `\(` in it: the search string no longer matches, the `assert` stops the patch, and the **old** script keeps running without anyone noticing | Edit scripts with a file edit tool. After patching, print one confirmation line and check that the item names in the output changed |
+
+### More pcbnew traps (KiCad 10.0.6, 2026-12)
+
+| Trap | How to avoid it |
+|---|---|
+| `item.Duplicate()` can keep the UUID of the original, and two items with one UUID confuse later edits | `Duplicate(False)` on KiCad 10, then compare the number of unique `m_Uuid` with the number of items |
+| Setting the offset of a 3D model through SWIG had no effect on the saved file | Edit the `(offset ...)` of the footprint as text, KiCad closed |
+| A rule area built through SWIG came out with wrong flags | Write the `(zone ... (keepout ...))` block as text, then let DRC prove it with a deliberate violation |
+| `FootprintLoad` in a loop is slow when models are embedded in the library | Load each footprint once and copy it |
 
 ## Renaming references
 

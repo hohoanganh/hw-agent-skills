@@ -32,9 +32,10 @@ import tempfile
 
 # ---------------------------------------------------------------- JLC numbers (mm)
 JLC = {
-    # track / gap: 1-2 layers 0.10, multilayer 0.09 (3 mil accepted in BGA fanout); pad - track 0.10 (BGA 0.09)
-    'track_2L': 0.10, 'track_ML': 0.09, 'track_bga': 0.0762,
-    'clear_2L': 0.10, 'clear_ML': 0.09,
+    # track / gap: 1-2 layers 0.10, multilayer 0.09 (3 mil accepted in BGA fanout); pad - track 0.10 (BGA 0.09).
+    # The page rounds: 0.09 is 3.5 mil = 0.0889, and a board drawn at 3.5 mil must not fail against 0.0900
+    'track_2L': 0.10, 'track_ML': 0.0889, 'track_bga': 0.0762,
+    'clear_2L': 0.10, 'clear_ML': 0.0889,
     # via: hole 0.15 / diameter 0.25 is the minimum (surcharge); hole 0.2 + diameter >= 0.45 has no surcharge
     'via_hole_abs': 0.15, 'via_dia_abs': 0.25, 'via_hole_std': 0.20, 'via_dia_std': 0.45,
     'via_ring_abs': 0.05,                      # diameter >= hole + 0.10

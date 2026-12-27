@@ -110,3 +110,62 @@ Collect these first. Without them a review is guessing.
 - Above roughly DDR3-1600, and for any LPDDR4/4X or DDR4 board that has not copied a vendor reference layout
   closely, length rules are necessary but not sufficient: ask for an IBIS simulation of the worst lane and the
   address bus before ordering, or plan a margin test on the built board (memory stress test across temperature).
+
+## 9. Match in time, not in millimetres (LPDDR4, DDR4)
+
+An inner trace is slower than an outer one. On an 8-layer 1.6 mm board with 3313 prepreg the fab calculator gave 6.01 ps/mm
+outside and 6.90 ps/mm inside (one board; take the numbers of your own stackup).
+
+| Net of one lane | Copper | Delay |
+|---|---|---|
+| DQ, top layer only | 21.90 mm | 131.6 ps |
+| DQS, inner layer plus 2 vias | 18.62 mm | 132.2 ps |
+
+3.3 mm apart by ruler, 0.6 ps apart in time. The reverse is the dangerous one: a lane equal within 0.18 mm by ruler can be off once
+the outer / inner shares differ. So give `ddr_audit.py` the two numbers (`--ps-outer`, `--ps-inner`) and judge the "Skew in time" table.
+
+- Weight every segment by its own layer. A home-made script that looked only at the layer of the middle of the net called six DQ
+  matched that were 15-20 ps off.
+- A tuning wave drawn to equal millimetres has to be redrawn after any layer change.
+- KiCad 10 can tune by time: Board Setup > Tuning Profiles, then rules in ps. Compare its numbers with the script once.
+
+Reference numbers for LPDDR4 (SPRAD06C; they belong to the AM62x, use them only for comparison):
+
+| Rule | Number |
+|---|---|
+| Inside a lane, DQ / DM to DQS | below 20 ps aimed at, 150 ps at most |
+| DQS pair, P to N | 1.5 ps |
+| CK pair, P to N | 0.75 ps |
+| Between lanes | no matching needed |
+| CK to DQS | CK longer than every DQS |
+| Vias in a lane | the same number, 2 at most |
+| Spacing to other nets | 3 trace widths |
+
+Some SoC vendors publish no skew limits at all and ask you to copy their reference layout. Then say so in the report: "compared with the
+AM62x numbers", never "meets the guide".
+
+## 10. Routing order that worked (LPDDR4 x32, one chip, 8 layers; design files only, board not built yet)
+
+1. **Compare the reference design file with its own fab output or picture first.** One imported reference board had lost a copper layer.
+   Check its licence too: a layout you may study is not always one you may copy.
+2. Route the DRAM on a small board of its own (SoC, DRAM, their capacitors), then merge it, lock it, and compare every segment with the
+   approved copy after each later step. Autorouters and via clean-up scripts do touch "finished" DRAM nets.
+3. CK first (outer layer, no via if the ball-out allows), then lane by lane: DQS pair, lock it, then its DQ and DM; then CA, CKE and
+   CS against CK of the **same channel**; RESET last. **Leave room to lengthen CK**: routed first and
+   kept short, it ended 37-106 ps shorter than the strobes, against the usual "CK longer than every DQS", and there was no room left to
+   change it. Estimate the longest DQS before CK is drawn.
+4. Same via count inside a lane: every net 2, or every net 0. In time the difference can cancel out; the via still adds a discontinuity
+   that a length table does not show.
+5. The plane next to an inner signal layer is its reference even when it is a supply plane: keep tracks, rows of vias and splits out of it
+   under the bus.
+
+Traps in KiCad while doing it:
+
+| Trap | What to do |
+|---|---|
+| One net gets only one `skew` rule. After adding a rule for the P/N skew of DQS, DQS is no longer compared with its DQ and DRC stays clean | Keep the one `skew` rule for the lane and check P/N with `ddr_audit.py` |
+| A pair is seen as a pair only when the names end in `_P/_N` or `+/-` | Rename the nets before routing |
+| DRC stops at 199 hits per type (499 for unconnected) | A count of exactly 199 means "more"; fix and rerun |
+| `intersectsCourtyard('U1')` never fires when the BGA has no courtyard | Use a named rule area; move it together with the chip. `footprint_health.py` in kicad-pcb-layout lists parts without a courtyard |
+| Width per layer for one impedance | In `.kicad_dru`, one rule per layer (`A.Layer == 'F.Cu'`), not in the net class |
+| A rule that is never wrong is not proven to work | Break the layout on purpose in a copy (one long DQ, one narrow track): DRC must report it |

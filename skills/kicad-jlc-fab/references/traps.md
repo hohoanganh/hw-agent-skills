@@ -13,3 +13,8 @@
 | Editing BOM / CPL by hand over several rounds while ordering (removing, adding parts back): row counts drift between files, notes and the JLC page | `jlc_hand_solder.py` rebuilds from the original export; update the counts in the notes right after each run |
 | Replacing an out-of-stock part only in the CSV: the next export goes back to the old part | Change the part number field in the schematic (and PCB), export again |
 | `print` of a character outside the Windows console code page (`℃`, `Ω`) stops a script with `UnicodeEncodeError` | Set `PYTHONIOENCODING=utf-8`, or call `sys.stdout.reconfigure(encoding="utf-8")` at the top of the script |
+| Test pads that are only bridged, mounting holes and logos reached the CPL (2026-12) | Set "exclude from position files" and "exclude from BOM" on them; compare CPL and BOM references both ways |
+| Via in pad left open under a BGA or QFN: solder runs into the hole | Count them with `footprint_health.py` (kicad-pcb-layout). If there are any, the order needs **epoxy filled and capped** vias; ask, it costs extra |
+| Impedance numbers calculated for one stackup, another one ordered. The price of the special stackup shows only after it is selected on the quote page | Write the stackup code into the ordering notes and check it on the page |
+| "Only the 3D models changed" and the fab files were not compared | Export again and compare: drill, BOM and CPL byte by byte; copper layers after sorting the lines, because zone order can differ |
+| The order number of the release is in a file that the packing script writes again | Keep hand-written notes in a file of their own |

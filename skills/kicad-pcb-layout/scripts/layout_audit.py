@@ -347,7 +347,11 @@ def main():
         # angle the text is actually drawn at (footprint angle and Keep upright included): only
         # 0 (left to right) and 90 (bottom to top) read; 180 is upside down, 270 reads top to bottom.
         # Symbols with no letter or digit ("+", "-", "~") look the same either way: skipped.
+        # Mirrored (bottom) text is read from behind, where 90 and 270 trade places. KiCad's own "keep upright" leaves
+        # bottom text at 90, so on the bottom both vertical directions pass and only upside down is reported.
         d = round(t.GetDrawRotation().AsDegrees()) % 360
+        if t.IsMirrored() and d in (90, 270):
+            continue
         if 90 < d < 360 and any(ch.isalnum() for ch in t.GetShownText(False)):
             add("silk_text_upside_down", owner=owner, text=t.GetShownText(False)[:30], layer=lname(t.GetLayer()),
                 drawn_deg=d, keep_upright=t.IsKeepUpright(), at=pt(t.GetPosition()))

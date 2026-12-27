@@ -123,7 +123,9 @@ for name in sorted(groups, key=str.lower):
         if os.path.exists(src):
             os.makedirs(shapes, exist_ok=True)
             base = os.path.basename(src)
-            shutil.copy2(src, os.path.join(shapes, base))
+            dst = os.path.join(shapes, base)
+            if not (os.path.exists(dst) and os.path.samefile(src, dst)):   # second run: the model is already in place
+                shutil.copy2(src, dst)
             model_map[fn] = "${KIPRJMOD}/%s.3dshapes/%s" % (LIB, base)
             m.m_Filename = model_map[fn]
         else:

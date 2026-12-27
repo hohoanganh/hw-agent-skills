@@ -13,10 +13,12 @@ What it does
      board stackup. Stubs to other chips are not counted, so fly-by lengths are per chip.
   3. Reports byte lanes, strobe and clock pairs, address/command vs clock at each chip, layers and via counts.
   4. With --profile, compares against tolerances and exits 1 on any FAIL. Without a profile it only measures.
+  5. With --ps-outer / --ps-inner (or the same keys in the profile), converts each path to picoseconds and reports
+     and checks the skew in time as well. Get both numbers from a field solver or the fab for YOUR stackup.
 
 What it does not do
-  - It reports length, not delay. Inner (stripline) and outer (microstrip) copper propagate at different speeds;
-    the report flags lanes that mix them instead of guessing a delay.
+  - Without the two ps/mm numbers it reports length only. Inner (stripline) and outer (microstrip) copper propagate
+    at different speeds; the report flags lanes that mix them instead of guessing a delay.
   - It does not add package (pin-to-die) length unless you pass --pkg-len with a CSV from the vendor.
   - It does not check reference planes, spacing or impedance. Use DRC, the stackup calculator and layer images.
 """
@@ -121,8 +123,8 @@ def read_stackup(path, board):
         pos = 0.0
         for m in re.finditer(r'\(layer "([^"]+)"(.*?)\n\t\t\t\)', block, re.S):
             name, body = m.group(1), m.group(2)
-            t = re.search(r"\(thickness ([\d.]+)", body)
-            th = float(t.group(1)) if t else 0.0
+            # a dielectric pressed from several sheets has one (thickness ...) per "addsublayer": sum them all
+            th = sum(float(t) for t in re.findall(r"\(thickness ([\d.]+)", body))
             typ = re.search(r'\(type "([^"]+)"', body)
             typ = typ.group(1) if typ else ""
             if typ == "copper":
@@ -185,8 +187,9 @@ def seg_dist(px, py, ax, ay, bx, by):
     return math.hypot(px - (ax + t * dx), py - (ay + t * dy)), t
 
 
-def build_graph(net_items, net_pads, zmap, copper_ids):
-    """net_items: list of track/arc/via objects of one net. net_pads: list of PAD."""
+def build_graph(net_items, net_pads, zmap, copper_ids, loose=False):
+    """net_items: list of track/arc/via objects of one net. net_pads: list of PAD.
+    loose: also join segment ends that already meet another segment end to the body of a third segment."""
     g = NetGraph()
     segs = []  # (lid, ax, ay, bx, by, length_mm, halfwidth, key_a, key_b)
     vias = []
@@ -202,8 +205,15 @@ def build_graph(net_items, net_pads, zmap, copper_ids):
         segs.append((lid, s.x, s.y, e.x, e.y, L, it.GetWidth() / 2, ka, kb))
 
     # T-junctions: an endpoint landing in the middle of another segment on the same layer
+    # Only free ends count: in a tuned bend made of segments shorter than half the track width, a corner also lies
+    # inside the segment before last, and joining it there would cut the bend short.
     ends = [(sg[0], sg[1], sg[2], sg[7]) for sg in segs] + [(sg[0], sg[3], sg[4], sg[8]) for sg in segs]
+    used = defaultdict(int)
+    for e in ends:
+        used[e[3]] += 1
     for lid, x, y, key in ends:
+        if used[key] > 1 and not loose:
+            continue
         for sg in segs:
             if sg[0] != lid or key in (sg[7], sg[8]):
                 continue
@@ -232,13 +242,15 @@ def build_graph(net_items, net_pads, zmap, copper_ids):
                     if math.hypot(x - p.x, y - p.y) <= r + SNAP_NM:
                         g.edge(k, key, 0.0, "join")
 
-    # pads
+    # pads: every track end on the pad joins its centre over the distance between them. A zero-length join would let the
+    # path skip the last bends when several ends of one track lie on the same pad.
     for pad in net_pads:
+        c = pad.GetPosition()
         pk = ("PAD", pad.GetParentFootprint().GetReference(), pad.GetNumber())
         for sg in segs:
             for (x, y, key) in ((sg[1], sg[2], sg[7]), (sg[3], sg[4], sg[8])):
                 if pad.IsOnLayer(sg[0]) and pad.HitTest(pcbnew.VECTOR2I(int(x), int(y))):
-                    g.edge(pk, key, 0.0, "join")
+                    g.edge(pk, key, math.hypot(x - c.x, y - c.y) / NM_PER_MM, "track")
         for v in vias:  # via-in-pad
             p = v.GetPosition()
             for lid in copper_ids:
@@ -248,19 +260,23 @@ def build_graph(net_items, net_pads, zmap, copper_ids):
 
 
 def path_stats(prev, dist, target):
-    """Walk back from target: vias crossed, copper layers used, length on outer layers (mm)."""
-    vias, layers, outer, node = set(), set(), 0.0, target
+    """Walk back from target: vias crossed, copper layers used, length on outer / inner layers and in via barrels (mm)."""
+    vias, layers, outer, inner, barrel, node = set(), set(), 0.0, 0.0, 0.0, target
     while node in prev:
         u, kind = prev[node]
         if kind == "via":
             vias.add((node[1], node[2]))  # one via = one position, however many layers it crosses
-        if kind == "track" and node[0] == "P" and layer_is_outer(node[3]):
-            outer += dist[node] - dist[u]
+            barrel += dist[node] - dist[u]
+        if kind == "track":
+            if layer_is_outer((node if node[0] == "P" else u)[3]):
+                outer += dist[node] - dist[u]
+            else:
+                inner += dist[node] - dist[u]
         for n in (u, node):
             if n[0] == "P":
                 layers.add(n[3])
         node = u
-    return len(vias), layers, outer
+    return len(vias), layers, outer, inner, barrel
 
 
 # ---------------------------------------------------------------- main
@@ -281,6 +297,9 @@ def main():
     ap.add_argument("--net-filter", help="regex on full net name to pick one interface (for boards with two)")
     ap.add_argument("--controller", help="reference of the memory controller (auto: most DQ pads)")
     ap.add_argument("--pkg-len", help="CSV net,length_mm of controller package length to add")
+    ap.add_argument("--ps-outer", type=float, help="delay of outer-layer tracks, ps/mm (overrides delay_ps_per_mm_outer)")
+    ap.add_argument("--ps-inner", type=float, help="delay of inner-layer tracks, ps/mm (overrides delay_ps_per_mm_inner)")
+    ap.add_argument("--ps-via", type=float, help="delay of via barrels, ps/mm (default: the inner number)")
     ap.add_argument("--json", help="write full results as JSON")
     ap.add_argument("--md", help="write the report as Markdown (default: print to stdout)")
     a = ap.parse_args()
@@ -336,6 +355,20 @@ def main():
         if n in nets:
             items_by_net[n].append(it)
 
+    prof = {}
+    if a.profile:
+        with open(a.profile, encoding="utf-8") as f:
+            prof = json.load(f)
+    ps_o = a.ps_outer if a.ps_outer is not None else prof.get("delay_ps_per_mm_outer")
+    ps_i = a.ps_inner if a.ps_inner is not None else prof.get("delay_ps_per_mm_inner")
+    ps_v = a.ps_via if a.ps_via is not None else prof.get("delay_ps_per_mm_via") or ps_i
+    timed = ps_o is not None and ps_i is not None
+    if (ps_o is None) != (ps_i is None):
+        sys.exit("give both the outer and the inner delay (ps/mm), or neither")
+    asked = [k for k in prof if k.endswith("_ps") and prof[k] is not None]
+    if asked and not timed:
+        sys.exit("the profile has limits in ps (%s) but no delay_ps_per_mm_outer / _inner" % ", ".join(asked))
+
     # measure every net: controller pad -> each DRAM pad
     meas = {}
     for n, (kind, idx, pol) in sorted(nets.items()):
@@ -347,6 +380,9 @@ def main():
             continue
         sk = ("PAD", ctrl, src[0].GetNumber())
         dist, prev = g.dijkstra(sk)
+        if any(("PAD", p.GetParentFootprint().GetReference(), p.GetNumber()) not in dist for p in pads_by_net[n]):
+            g = build_graph(items_by_net[n], pads_by_net[n], zmap, copper_ids, loose=True)
+            dist, prev = g.dijkstra(sk)
         per = {}
         for p in pads_by_net[n]:
             ref = p.GetParentFootprint().GetReference()
@@ -354,20 +390,18 @@ def main():
                 continue
             k = ("PAD", ref, p.GetNumber())
             if k in dist:
-                v, layers, outer = path_stats(prev, dist, k)
+                v, layers, outer, inner, barrel = path_stats(prev, dist, k)
                 per[ref] = {"len_mm": round(dist[k] + pkg.get(n, 0.0), 3), "vias": v,
                             "layers": sorted(board.GetLayerName(l) for l in layers),
                             "outer_mm": round(outer, 3)}
+                if timed:  # package length, when given, is counted at the inner speed
+                    per[ref]["ps"] = round(outer * ps_o + (inner + pkg.get(n, 0.0)) * ps_i + barrel * ps_v, 2)
             else:
                 per[ref] = None
         total = sum(it.GetLength() for it in items_by_net[n] if not isinstance(it, pcbnew.PCB_VIA)) / NM_PER_MM
         meas[n] = {"kind": kind, "idx": idx, "pol": pol, "ch": channel_of(n), "to": per,
                    "track_total_mm": round(total, 3)}
 
-    prof = {}
-    if a.profile:
-        with open(a.profile, encoding="utf-8") as f:
-            prof = json.load(f)
     findings = []
 
     def check(key, value, label, where):
@@ -380,9 +414,30 @@ def main():
             findings.append({"level": "FAIL", "rule": key, "where": where, "value": value, "limit": lim, "what": label})
         return "ok" if ok else "FAIL"
 
-    def L(n, ref):
+    def L(n, ref, what="len_mm"):
         t = meas.get(n, {}).get("to", {}).get(ref)
-        return t["len_mm"] if t else None
+        return t.get(what) if t else None
+
+    def mean(*v):
+        v = [x for x in v if x is not None]
+        return sum(v) / len(v) if v else None
+
+    time_rows = []
+
+    def timing(where, ref, members, p, n, key_skew, key_pn, what):
+        """Skew in ps of members against the mean of a strobe / clock pair, and the pair's own P/N skew."""
+        if not timed:
+            return
+        tp, tn = L(p, ref, "ps") if p else None, L(n, ref, "ps") if n else None
+        base = mean(tp, tn)
+        d = [(L(m, ref, "ps") - base, m) for m in members if base is not None and L(m, ref, "ps") is not None]
+        worst = max(d, key=lambda t: abs(t[0])) if d else None
+        pn = round(abs(tp - tn), 2) if tp is not None and tn is not None else None
+        st = [check(key_skew, round(abs(worst[0]), 2) if worst else None, what + " in time (%s)" % (worst[1] if worst else ""), where),
+              check(key_pn, pn, "P/N in time", where) if key_pn else ""]
+        time_rows.append({"group": where, "dram": ref, "ref_ps": base and round(base, 1),
+                          "min_ps": round(min(d)[0], 1) if d else None, "max_ps": round(max(d)[0], 1) if d else None,
+                          "worst_net": worst[1] if worst else None, "pn_ps": pn, "status": "/".join(x for x in st if x)})
 
     # unreachable pads = broken or unrouted
     for n, m in meas.items():
@@ -427,6 +482,11 @@ def main():
         lane_name = "%sL%d" % (key[0] + ":" if key[0] else "", key[1])
         st_skew = check("dq_to_dqs_max_mm", round(worst, 3) if worst is not None else None, "DQ/DM vs DQS in lane", lane_name)
         st_pn = check("dqs_pn_max_mm", round(pn, 3) if pn is not None else None, "DQS P/N", lane_name)
+        timing(lane_name, ref, members, dqs_p, dqs_n, "dq_to_dqs_max_ps", "dqs_pn_max_ps", "DQ/DM vs DQS")
+        lim = prof.get("max_vias_per_net")
+        if lim is not None and viac and max(viac) > lim:
+            findings.append({"level": "FAIL", "rule": "max_vias_per_net", "where": lane_name, "value": max(viac),
+                             "limit": lim, "what": "more vias on one data net than the guide allows"})
         if prof.get("same_layers_in_lane") and len(layersets) > 1:
             findings.append({"level": "WARN", "rule": "same_layers_in_lane", "where": lane_name, "value": len(layersets),
                              "limit": 1, "what": "signals of one lane run on different layer sets"})
@@ -473,16 +533,24 @@ def main():
 
     fly_rows = []
     for ref in drams:
-        cl = ck_at.get(("", ref)) or next((v for (c, r), v in ck_at.items() if r == ref), None)
-        rows = [(n, L(n, ref)) for n, m in meas.items() if m["kind"] in ("ADDR", "CMD") and L(n, ref) is not None]
+      # LPDDR: each channel has its own clock, so its CA bus is compared with that clock only
+      chans = sorted({c for (c, r) in ck_at if r == ref}) or [""]
+      for ch in chans:
+        cl = ck_at.get((ch, ref))
+        rows = [(n, L(n, ref)) for n, m in meas.items() if m["kind"] in ("ADDR", "CMD") and L(n, ref) is not None
+                and (len(chans) == 1 or m["ch"] == ch)]
         if not rows:
             continue
+        where = ref + (":" + ch if len(chans) > 1 else "")
         lens = [v for _, v in rows]
         worst_n, worst = None, None
         if cl is not None:
             worst_n, worst = max(((n, abs(v - cl)) for n, v in rows), key=lambda t: t[1])
-        st = check("addr_to_ck_max_mm", worst and round(worst, 3), "address/command vs CK at this chip (%s)" % worst_n, ref)
-        fly_rows.append({"dram": ref, "ck_mm": cl and round(cl, 3), "addr_min_mm": round(min(lens), 3),
+        st = check("addr_to_ck_max_mm", worst and round(worst, 3), "address/command vs CK at this chip (%s)" % worst_n, where)
+        pair = next((pr for (c, _), pr in sorted(ck.items()) if c == ch), {})
+        timing("CA " + where, ref, [n for n, _ in rows], pair.get("P"), pair.get("N"), "addr_to_ck_max_ps", "ck_pn_max_ps",
+               "address/command vs CK")
+        fly_rows.append({"dram": where, "ck_mm": cl and round(cl, 3), "addr_min_mm": round(min(lens), 3),
                          "addr_max_mm": round(max(lens), 3), "addr_vs_ck_worst_mm": worst and round(worst, 3),
                          "worst_net": worst_n, "n": len(rows), "status": st})
     if first_ck is not None and prof.get("max_lead_mm"):
@@ -490,7 +558,8 @@ def main():
 
     # write-leveling window: clock vs strobe per lane (DDR3 and later fly-by)
     for r in lane_rows:
-        cl = next((v for (c, rr), v in ck_at.items() if rr == r["dram"]), None)
+        ch = r["lane"].split(":")[0] if ":" in r["lane"] else ""
+        cl = ck_at.get((ch, r["dram"])) or next((v for (c, rr), v in ck_at.items() if rr == r["dram"]), None)
         r["ck_minus_dqs_mm"] = round(cl - r["dqs_mm"], 3) if cl is not None and r["dqs_mm"] is not None else None
         lim = prof.get("ck_minus_dqs_min_mm")
         if lim is not None and r["ck_minus_dqs_mm"] is not None and r["ck_minus_dqs_mm"] < lim:
@@ -519,7 +588,7 @@ def main():
     for n, m in meas.items():
         if len(pads_by_net[n]) == 2:
             t = next((v for v in m["to"].values() if v), None)
-            if t and t["len_mm"] - pkg.get(n, 0.0) < m["track_total_mm"] - 0.01:
+            if t and t["len_mm"] - pkg.get(n, 0.0) < m["track_total_mm"] - 0.05:
                 short.append((n, t["len_mm"], m["track_total_mm"]))
     if short:
         for n, pl, tt in short:
@@ -559,6 +628,15 @@ def main():
         w("| %s | %s | %s..%s | %s | %s | %d | %s |" % (r["dram"], r["ck_mm"], r["addr_min_mm"], r["addr_max_mm"],
                                                        r["addr_vs_ck_worst_mm"], r["worst_net"], r["n"], r["status"] or "-"))
     w("")
+    if timed:
+        w("## Skew in time (outer %.3g, inner %.3g, via %.3g ps/mm)" % (ps_o, ps_i, ps_v))
+        w("")
+        w("| Group | DRAM | strobe / clock ps | members min..max ps | worst net | P/N ps | Status |")
+        w("|---|---|---|---|---|---|---|")
+        for r in time_rows:
+            w("| %s | %s | %s | %s..%s | %s | %s | %s |" % (r["group"], r["dram"], r["ref_ps"], r["min_ps"], r["max_ps"],
+                                                            r["worst_net"], r["pn_ps"], r["status"] or "-"))
+        w("")
     w("## Findings")
     w("")
     if not findings:
@@ -574,7 +652,7 @@ def main():
     if a.json:
         with open(a.json, "w", encoding="utf-8") as fh:
             json.dump({"board": a.board, "controller": ctrl, "drams": drams, "profile": prof, "lanes": lane_rows,
-                       "clocks": clk_rows, "flyby": fly_rows, "findings": findings, "nets": meas,
+                       "clocks": clk_rows, "flyby": fly_rows, "timing": time_rows, "findings": findings, "nets": meas,
                        "stackup_estimated": bool(zmap.get("_estimated"))}, fh, indent=1, default=str)
     return 1 if nf else 0
 

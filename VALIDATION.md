@@ -15,6 +15,25 @@ designators, and a 2-layer I/O board. The block-script pipeline was used on a 4-
 1260 tracks, rebuild 5 to 10 minutes. `project_lib_fp.py`: 108-part, 2-layer board, 28 footprints, 8 model files,
 `lib_footprint_mismatch` 31 to 5.
 
+Added 12/2026 from an 8-layer, about 660-part board with an RK3566, LPDDR4 and an IO microcontroller (KiCad 10.0.6). **That board has not been built
+yet**, so its rules and traps come from design files:
+
+- `rail_drop.py`: a test board with known answers at 20 degC (0.3 mm track 82.1 mV against 82.0, 2 mm track 11.7 against 12.2, 50 x 10 mm zone 2.44
+  against 2.44, track with two vias 47.9 against 47.8). On the real board 9 rails in 21 s; within 12 % of an earlier separate script on 7 rails,
+  larger on two thin 3.3 V rails where that script gave 121 and 143 mV and this one 90 and 195 mV; on the first of them the load pins were
+  not the same, the second is not explained. `power_net_check.py` agrees on the second within 10 % (440 mohm at 0.4 A). Never compared with a measurement.
+- `footprint_health.py`: that board (664 parts, 3 s) and its state after import (496 parts): found the missing courtyards, a QFN with 68 of 69
+  pads without paste, and 8 parts with both pads on one net.
+- `layout_audit.py`: bottom-side text at 270 degrees is no longer reported as upside down. `jlc_rules.py`: the multilayer floor is 0.0889 mm
+  (3.5 mil), not 0.09. `project_lib_fp.py`: a second run no longer stops on a model that is already in place.
+
+## enclosure-cnc-fit
+
+Run 12/2026 on one two-part aluminium case with its board, Blender 5.2 and cadquery 2.8. **No part has been made.** `fit_check.py`: 49 positions, 0
+contacts, play 0.15-0.25 mm, thinnest wall 0.55 mm; on simple boxes it found the lip that blocks the way, the 1.0 mm floor and the 0.3 mm gap
+(reported 0.25, it rounds down to 0.05 mm steps). `cnc_check.py`: 0 unreachable corners on both parts; 4 of 4 found on a pocket with sharp corners,
+0 on the same pocket with radii.
+
 ## kicad-schematic
 
 Rules settled on a 9-sheet, 450-part board imported from Altium and a smaller 2-layer I/O board. `grid_snap.py`: Tiny
@@ -63,4 +82,9 @@ Run end to end on one routed board: the DDR4 x32 interface (controller plus two 
 `vme-wren` demo shipped with KiCad 10.0.1. Detection matched the schematic groups, the self-check found 0 short
 paths on 44 two-pad nets, and DQ lengths came out tuned to equal copper values as the designer intended. That board
 matches with package delays the script did not have, so its raw DQS P/N differences (up to 2.5 mm) are an example of
-why package length matters, not a defect found. Not yet run on a DDR3, LPDDR4 or two-rank board.
+why package length matters, not a defect found.
+
+Also run 12/2026 on an LPDDR4 x32 interface (one chip, two channels, 70 nets, 8 layers, KiCad 10.0.6): self-check 0 of 70. With 6.01 / 6.90 ps/mm the
+data lanes are within -5.2..+3.6 ps of their DQS, in line with a separate script of that project (5.1 ps). Limits in ps and `max_vias_per_net` were
+proven to fail on a profile that is too tight. Against the AM62x numbers that layout fails one rule: CK is shorter than DQS. Files only, the board has
+not run a memory test. Not yet run on a DDR3 or two-rank board.

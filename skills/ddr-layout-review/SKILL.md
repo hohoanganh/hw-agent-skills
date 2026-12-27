@@ -22,7 +22,8 @@ license: MIT
 
 Copy `profiles/template_vendor_guide.json`, fill each number with its table in `source`, and delete keys without a number.
 Baselines included: `ddr3_an3940.json` (up to 1600 MT/s) and `ddr3l_lpddr3_mpu_ds00002814.json` (low-speed MPU). DDR4 and
-LPDDR4 have none on purpose: the limits depend on the controller. Documents: `references/sources.md`.
+LPDDR4 have none on purpose: the limits depend on the controller. `lpddr4_am62x_sprad06c.json` holds one vendor's LPDDR4
+numbers, for comparison only. Documents: `references/sources.md`.
 
 ## 1. Before routing
 
@@ -31,6 +32,7 @@ Check with `references/ddr_rules.md` sections 1-2 and 5-7:
 - Topology: fly-by with end termination for multi-chip DDR3/DDR4, point-to-point per channel for LPDDR4/4X.
 - Placement: short direct data lanes, fly-by order 0 -> n, terminators and VTT after the last chip.
 - Layers: each lane next to a solid ground, clocks on one layer, enough layers for the BGA break-out (ask).
+- Routing order and KiCad traps: `references/ddr_rules.md` section 10.
 - Schematic: ZQ 240 ohm 1 %, VREF divider and decoupling, VTT, reset level, allowed swaps only.
 
 Deliver item / status / source. Stop here if placement must change.
@@ -42,7 +44,8 @@ Deliver item / status / source. Stop here if placement must change.
 ```
 
 Or directly: `"<KiCad>\bin\python.exe" scripts\ddr_audit.py board.kicad_pcb --profile p.json --md r.md --json r.json`.
-Options: `--net-filter REGEX` (one of two interfaces), `--controller U1`, `--pkg-len pkg.csv`. Read-only, exits 1 on any
+**Lanes that mix outer and inner layers: add `--ps-outer 6.0 --ps-inner 6.9` (ps/mm of this stackup) and judge the skew in time**
+(section 9). Options: `--net-filter REGEX` (one of two interfaces), `--controller U1`, `--pkg-len pkg.csv`. Read-only, exits 1 on any
 FAIL. Put the output outside the project and synced folders.
 
 Read in this order:
@@ -70,7 +73,7 @@ Export each layer (`kicad-cli pcb export svg --layers In1.Cu,In2.Cu --mode-singl
 
 In the user's language: **verdict** (ready / fix first / needs simulation) and why; interface and profile with its source;
 measured table, FAIL first; by-eye findings with location; not checked; tool and KiCad version. The script was validated on
-one DDR4 x32 board only: say so when reviewing DDR3, LPDDR4 or two ranks.
+one DDR4 x32 and one LPDDR4 x32 board: say so when reviewing DDR3 or two ranks.
 
 ## Traps when changing the script (KiCad 10.0.1)
 

@@ -70,6 +70,24 @@ the result of the calculation. Typical blocks and what to compute:
 - **Is the programming or debug port still there with the parts that will really be fitted?** Check again each time a
   header moves to "not fitted".
 
+## SoC boards (Linux class)
+
+- **IO bank voltage on both ends.** For each bank: the rail on the schematic, the level of every chip connected to it, and the voltage
+  declared in the device tree (`vccioX-supply` and its regulator). A bank fed with 3.3 V and declared as 1.8 V can damage the pins.
+- Enable threshold of load switches and regulators driven by a 1.8 V GPIO: many need 2 V.
+- Pin functions: compare the netlist with the pinctrl table of the kernel for this SoC, not only with the reference schematic. Generate the pin
+  table for the firmware from the netlist, never by hand.
+- eMMC, DRAM and Wi-Fi parts: on the SoC vendor's support list, for this **stepping** of the SoC, and still in production.
+- Suffixes are different parts: the same LAN controller with another suffix can need another core voltage. Order code against datasheet.
+- Rise time of the 3.3 V rail of LAN and modem chips: the datasheet can give a minimum as well as a maximum. Check it against the soft start of
+  the load switch.
+- Cellular module on a mini PCIe card: some need more than 3.4 V on the "3.3 V" pins. Check the exact card, its peak current (2.7 A on one
+  module) and the bulk capacitance.
+- Unused blocks (audio codec, second display port): tie supplies and inputs as the SoC checklist says, do not leave them open by default.
+- GPIOs of an IO microcontroller move while its bootloader runs. Every output that drives a load needs a defined level by resistor.
+- Connector pin order from the maker's drawing: micro HDMI (type D) is not in the order of type A, LEDs in an RJ45 jack and LED
+  footprints are numbered both ways.
+
 ## USB and external connectors
 
 - USB-C: one 5.1 k resistor to ground on each CC pin for a device.
@@ -123,6 +141,11 @@ required IEC levels) in one message. The checks that most often find something:
   no series resistor, filter or clamp.
 
 Use the report block in its section 7 for each port.
+
+- Replacing the transceiver: the driver's **edge time** sets the allowed stub. With stub delay at 1/10 of the edge and 5 ns per
+  metre of cable, a 5 ns driver allows about 0.1 m and a 280 ns one about 5.6 m (the 1/4 limit in `rs485_protection_rules.md` gives 2.5 times that). A "faster, pin-compatible" part can break an installed line.
+- Digital input for 24 V: power in the series resistor at the **highest** input voltage (one 0.25 W part had 0.26 W at 36 V).
+- Terminal names from the user's side: a pin called "24 V" must say whether it is an input or an output.
 
 ## RF
 

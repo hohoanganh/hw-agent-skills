@@ -15,3 +15,16 @@ Seen with KiCad 10.0.1 and Freerouting 2.5.0.
 | Freerouting 2.5: pass 2 onward is worse than pass 1 (389 -> 590 to 616 unrouted) and then falls back to pass 1. Exporting a DSN from the routed board to continue makes fanout rip up the old tracks, with a worse result (213 -> 625) | Run `max_passes=1` and compare variants by DRC after import. Patch the rest by script. `(fanout off)` in the `-dr` file has no effect |
 | A home-made grid router gives up at the start point (opens 1 cell) when the start is a track end / zone that sits exactly one clearance away from copper of another net. With 0.5 mm pitch pins, a 0.1 mm grid puts the pad centre off-grid and violates clearance | Open the cells that lie on copper of the net itself (tracks, vias, filled zone) around the start / end point. For 0.5 mm pitch pins use a 0.05 mm grid |
 | Freerouting 2.5.0 does not run on Java 21 | Use Java 25 |
+## Large boards, second pass (home-made router, 8 layers, about 660 parts, 2026-12)
+
+| Trap | How to avoid it |
+|---|---|
+| The router ripped up all 9 supply vias of the core rail and used the room for signals. Connectivity stayed complete through one thin path | **Lock supply vias and pours before the router starts.** Rerun `rail_drop.py` after every routing stage, not once at the end |
+| The number of open nets stops falling and more random seeds do not help | It is a lack of room, not bad luck. Count per pin whether any exit is left, then change the board: swap pins, open a layer, move a part |
+| Rip-up of whole nets makes other nets fail | Rip up only what lies within a few mm of the blocked pin |
+| The router treats vias of its own net as obstacles and adds a second one beside them | Same-net vias are targets. Hole-to-hole and hole-to-copper distances still apply to them |
+| More worker processes than cores or memory allow: 4 times slower | Measure one, then add workers while the total still gets faster |
+| A signal lands on the plane layer under the DRAM bus and cuts its reference | Rule area on that layer over the bus, tracks and vias of other nets not allowed |
+| Automatic GND stitching puts vias into the switch node area and across an isolation gap | Exclude both areas by rule area before stitching |
+
+Report open nets by name in every status message, including the ones you believe are easy.

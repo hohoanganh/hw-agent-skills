@@ -49,6 +49,14 @@ Suggested net classes (adjust to the real currents; calculate the width from the
 | 10 | Leave room for test points on power rails, UART, SWD/programming | No probe point means no debugging |
 | 11 | **Courtyard 0.15 mm outside the pads and the body for 0201/0402 chips, 0.25 mm for every other part** (IPC-7351 nominal) **(house default, chosen 04/12/2026)**. With the JLC 0.15 mm spacing between courtyards, two 0201/0402 side by side end up 0.45 mm pad to pad (0.65 mm with a 0.25 margin), a closed rectangle or outline on F/B.CrtYd, line 0.05 mm. The JLC part spacing table is then applied **between courtyards** on top of that margin (`jlc_rules.py apply --courtyard`). Footprints imported from EasyEDA/LCSC draw the courtyard on the pad edge: redraw it before placement | 0.15 mm for 0201/0402 was chosen after comparing the three margins on a dense 38 x 38 mm board: 0.45 mm pad to pad leaves room for the nozzle and for rework, 0.65 mm would have moved most of the board. With the courtyard on the pad edge the spacing rules only measure pad to pad, parts end up closer than the pick-and-place nozzle and rework need, and the board passes DRC while being tighter than intended. Measured on one released board: 87 SMD footprints with a 0.02 to 0.03 mm margin; redrawn to 0.25 mm, 86 spacing violations appeared |
 
+Boards with an enclosure or tall connectors, checked before gate A:
+
+- **Plastic pegs of a connector need holes.** An imported footprint often has the pads and not the peg holes: the model then goes straight
+  through the board. Compare the STEP model with the holes of every connector; `enclosure-cnc-fit` has the method.
+- **No copper under moving contacts** (SIM, SD, card edge springs): keep tracks and vias out of the area the springs touch.
+- A debug header needs room for the plug and fingers, not only for itself: 3 mm from a wall cannot be used.
+- Plug-in cards (M.2, mini PCIe) need their own screw post; position and height come from the module standard and the connector datasheet.
+
 ## 3. Routing geometry
 
 | Rule | Why | Checked by |

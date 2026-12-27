@@ -1,7 +1,7 @@
 {
   "name": "<SoC> <memory type> <speed> - fill from the SoC vendor DDR layout guide",
   "source": "<document name, revision, table/section of each number>",
-  "_note": "Copy this file per project. Vendor guides often give limits in ps: convert with the propagation delay of YOUR stackup (from the impedance calculator), not a textbook value, and write the ps value next to the mm value in _note. Delete any key you have no number for: a missing key is not checked, a guessed key is worse than none.",
+  "_note": "Copy this file per project. Vendor guides often give limits in ps: put them in the _ps keys and give delay_ps_per_mm_outer / _inner of YOUR stackup (from the impedance calculator), not a textbook value. Delete any key you have no number for: a missing key is not checked, a guessed key is worse than none.",
   "dq_to_dqs_max_mm": null,
   "dqs_pn_max_mm": null,
   "ck_pn_max_mm": null,
@@ -10,6 +10,13 @@
   "ck_minus_dqs_min_mm": null,
   "max_lead_mm": null,
   "outer_len_spread_max_mm": null,
+  "delay_ps_per_mm_outer": null,
+  "delay_ps_per_mm_inner": null,
+  "dq_to_dqs_max_ps": null,
+  "dqs_pn_max_ps": null,
+  "ck_pn_max_ps": null,
+  "addr_to_ck_max_ps": null,
+  "max_vias_per_net": null,
   "same_layers_in_lane": true,
   "same_via_count_in_lane": true
 }

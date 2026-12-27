@@ -50,6 +50,8 @@ Scripts in `scripts/` (read-only unless noted):
 | `layout_audit.py` | geometry audit; exits 1 while an ERROR remains |
 | `jlc_rules.py` | `apply` **writes** the JLCPCB floor into Board Setup and `.kicad_dru`; `check --drc` proves the rule file is read and nothing is looser |
 | `power_net_check.py` | track resistance from source to loads, capacitor distance, GND vias per GND pin; zones not counted |
+| `rail_drop.py` | voltage drop of each rail on the real copper **including zones**, worst load pin and hottest via; currents are yours to give |
+| `footprint_health.py` | what DRC does not report: missing courtyard, missing paste, both pads on one net, open via in pad, missing 3D model |
 | `pour_audit.py` | which power zones carry current and which only sense a level |
 | `zone_islands.py` | islands and area per zone, before / after |
 | `netlist_diff.py` | two kicadxml netlists compared pin by pin, optionally through a rename map |
@@ -73,7 +75,7 @@ S1 Setup -> S2 Placement -> [GATE A] -> S3 Critical routing -> S4 Remaining rout
 
 A gate is passed only by explicit approval of that gate.
 
-**S1 Setup** (rules section 1). Stackup, net classes, clearances, outline and holes from the enclosure drawing. Set the
+**S1 Setup** (rules section 1). Imported board: `footprint_health.py` first. Stackup, net classes, clearances, outline and holes from the enclosure drawing. Set the
 fab floor with `jlc_rules.py apply <board> [--courtyard]`, never by hand: its block goes to the top of `.kicad_dru` so
 project rules after it win. Courtyard spacing is an error by default; `--spacing-severity warning` is the reviewer's
 decision. After every rule edit run `jlc_rules.py check <board> --drc`.
