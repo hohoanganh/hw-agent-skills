@@ -86,5 +86,6 @@ why package length matters, not a defect found.
 
 Also run 12/2026 on an LPDDR4 x32 interface (one chip, two channels, 70 nets, 8 layers, KiCad 10.0.6): self-check 0 of 70. With 6.01 / 6.90 ps/mm the
 data lanes are within -5.2..+3.6 ps of their DQS, in line with a separate script of that project (5.1 ps). Limits in ps and `max_vias_per_net` were
-proven to fail on a profile that is too tight. Against the AM62x numbers that layout fails one rule: CK is shorter than DQS. Files only, the board has
+proven to fail on a profile that is too tight. Against the AM62x numbers that layout fails one rule: CK is 37-106 ps
+shorter than DQS. The public RK3566 reference board (8 layers, 70 of 70 nets measured with the same script and delays) fails it too, by 5-74 ps. Files only, the board has
 not run a memory test. Not yet run on a DDR3 or two-rank board.

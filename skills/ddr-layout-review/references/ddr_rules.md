@@ -151,9 +151,9 @@ AM62x numbers", never "meets the guide".
 2. Route the DRAM on a small board of its own (SoC, DRAM, their capacitors), then merge it, lock it, and compare every segment with the
    approved copy after each later step. Autorouters and via clean-up scripts do touch "finished" DRAM nets.
 3. CK first (outer layer, no via if the ball-out allows), then lane by lane: DQS pair, lock it, then its DQ and DM; then CA, CKE and
-   CS against CK of the **same channel**; RESET last. **Leave room to lengthen CK**: routed first and
-   kept short, it ended 37-106 ps shorter than the strobes, against the usual "CK longer than every DQS", and there was no room left to
-   change it. Estimate the longest DQS before CK is drawn.
+   CS against CK of the **same channel**; RESET last. **Set the CK target from the longest DQS before
+   drawing CK**: routed first and kept short, it ended 37-106 ps shorter than the strobes. The published reference board it was compared with has
+   CK 5-74 ps shorter as well, so this SoC lives with some of it; measure the reference before calling it a defect.
 4. Same via count inside a lane: every net 2, or every net 0. In time the difference can cancel out; the via still adds a discontinuity
    that a length table does not show.
 5. The plane next to an inner signal layer is its reference even when it is a supply plane: keep tracks, rows of vias and splits out of it
@@ -164,6 +164,7 @@ Traps in KiCad while doing it:
 | Trap | What to do |
 |---|---|
 | One net gets only one `skew` rule. After adding a rule for the P/N skew of DQS, DQS is no longer compared with its DQ and DRC stays clean | Keep the one `skew` rule for the lane and check P/N with `ddr_audit.py` |
+| The Altium file of a reference board does not open ("No plugin found"): EasyEDA exports `.PcbDoc` as **ASCII**, KiCad 10 reads only the binary one | It is plain text, one line per item, `RECORD=Track` and then `KEY=value` fields: copy pads, tracks, arcs and vias of the DRAM nets into a new board with pcbnew. Arc angles are rounded, so close gaps of a few um or `ddr_audit.py` calls nets open |
 | A pair is seen as a pair only when the names end in `_P/_N` or `+/-` | Rename the nets before routing |
 | DRC stops at 199 hits per type (499 for unconnected) | A count of exactly 199 means "more"; fix and rerun |
 | `intersectsCourtyard('U1')` never fires when the BGA has no courtyard | Use a named rule area; move it together with the chip. `footprint_health.py` in kicad-pcb-layout lists parts without a courtyard |
