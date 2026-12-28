@@ -1,0 +1,38 @@
+{
+ "copper": "copper.json",
+ "gnd": "GND",
+ "grid_mm": 0.1,
+ "cap_models": {
+  "10uF/0402": {"c_uF": [[0, 9.0], [0.9, 8.5], [1.8, 6.6], [3.3, 3.6], [5.0, 2.0]], "esr": 0.005, "esl_nH": 0.30}
+ },
+ "rails": {
+  "VCORE": {
+   "nets": ["+0V9"],
+   "vset": 0.90, "vref": 0.6, "vref_tol_pct": 1.5, "r_tol_pct": 1,
+   "vmin": 0.87, "vmax": 0.95,
+   "gnd_drop_mV": 5,
+   "vrm": {"pad": "L1.2", "type": "buck", "rg_mohm": 23, "fsw_MHz": 1.5},
+   "loads": {
+    "SoC core": {"pins": ["U1.8", "U1.14", "U1.32"], "i_dc": 1.0, "i_step": 0.5, "t_rise_ns": 100, "note": "ASSUMED: no figure in the datasheet"}
+   },
+   "whatif": {
+    "5 mV higher": {"vset": 0.905},
+    "1uF at the pins": {"swap": {"C10": "1uF/0201", "C11": "1uF/0201"}},
+    "without C12": {"drop": ["C12"]}
+   }
+  },
+  "VDDR": {
+   "nets": ["/Power/VOUT_DDR", "VDDR"],
+   "vset": 1.35, "vref": 0.6, "vmin": 1.283, "vmax": 1.45,
+   "vrm": {"pad": "L2.2", "type": "buck", "rg_mohm": 35, "fsw_MHz": 1.5},
+   "links": [["R20.1", "R20.2", 20, 0.4]],
+   "loads": {"DDR": {"pins": ["U1.82", "U1.87"], "i_dc": 0.3, "i_step": 0.2, "t_rise_ns": 100}}
+  },
+  "AVDD": {
+   "nets": ["+2V8"],
+   "vset": 2.8, "vref_tol_pct": 2, "vmin": 2.7, "vmax": 2.9,
+   "vrm": {"pad": "U5.5", "type": "ldo", "rg_mohm": 150},
+   "loads": {"Sensor": {"pins": ["U2.1"], "i_dc": 0.03, "i_step": 0.01}}
+  }
+ }
+}

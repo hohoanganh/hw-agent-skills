@@ -40,6 +40,12 @@ Rules settled on a 9-sheet, 450-part board imported from Altium and a smaller 2-
 Tapeout demo board, 114 of 114 pin groups kept. `project_lib_sym.py`: 6-sheet, 108-part board, 89 of 89 nets unchanged,
 PDF pixel-identical, `lib_symbol_issues` 193 to 0.
 
+## kicad-pdn-sim
+
+Seven rails of one 4-layer, 38 x 38 mm SoC board (KiCad 10.0.1, 12/2026). Self-test: resistance exact, inductance within 13 % of the formula, RC
+step within 1 %. DC against an independent 0.05 mm solver: 10.4 and 9.6 mV. Regulator model against a datasheet plot: 66-69 and about 65 mV.
+A what-if and the re-exported edited board gave the same DDR minimum. **Never compared with a measurement.**
+
 ## kicad-jlc-fab
 
 | Date | Board | Result |

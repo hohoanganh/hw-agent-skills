@@ -10,6 +10,7 @@ the open [Agent Skills](https://agentskills.io/specification) format. Tiếng Vi
 | Layout | [kicad-pcb-layout](skills/kicad-pcb-layout/SKILL.md) | The agent places and routes, a human approves at three gates |
 | Layout | [ddr-layout-review](skills/ddr-layout-review/SKILL.md) | DRAM bus lengths measured per chip against the vendor guide |
 | Check | [kicad-thermal-sim](skills/kicad-thermal-sim/SKILL.md) | Steady-state 3D thermal simulation with KiTherm |
+| Check | [kicad-pdn-sim](skills/kicad-pdn-sim/SKILL.md) | Voltage drop, impedance and load-step budget of the power rails, simulated |
 | Check | [kicad-design-review](skills/kicad-design-review/SKILL.md) | Can the board be ordered, and what to fix first |
 | Enclosure | [enclosure-cnc-fit](skills/enclosure-cnc-fit/SKILL.md) | Does the board slide into the CNC case, and can the case be milled |
 | Order | [kicad-jlc-fab](skills/kicad-jlc-fab/SKILL.md) | Gerber, BOM and CPL for JLCPCB, checked up to the order page |
@@ -36,6 +37,7 @@ Bộ Agent Skill cho việc phần cứng bằng KiCad, viết ra từ những d
 | Layout | [kicad-pcb-layout](skills/kicad-pcb-layout/SKILL.md) | Agent đặt linh kiện và đi dây, người duyệt ở ba cổng |
 | Layout | [ddr-layout-review](skills/ddr-layout-review/SKILL.md) | Đo độ dài bus DRAM tới từng chip, so với hướng dẫn của hãng |
 | Kiểm | [kicad-thermal-sim](skills/kicad-thermal-sim/SKILL.md) | Mô phỏng nhiệt xác lập 3D bằng KiTherm |
+| Kiểm | [kicad-pdn-sim](skills/kicad-pdn-sim/SKILL.md) | Mô phỏng nguồn: sụt áp, trở kháng, tải nhảy so với giới hạn của chip |
 | Kiểm | [kicad-design-review](skills/kicad-design-review/SKILL.md) | Board đặt được chưa, phải sửa gì trước |
 | Vỏ | [enclosure-cnc-fit](skills/enclosure-cnc-fit/SKILL.md) | Mô phỏng lắp board vào vỏ nhôm CNC, soát góc dao không vào được |
 | Đặt hàng | [kicad-jlc-fab](skills/kicad-jlc-fab/SKILL.md) | Xuất Gerber, BOM, CPL cho JLCPCB và kiểm tới tận trang đặt hàng |
