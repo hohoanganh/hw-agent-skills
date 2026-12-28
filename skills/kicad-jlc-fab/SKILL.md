@@ -73,6 +73,9 @@ JLC orients parts by the silkscreen. For every diode, LED, polarised capacitor a
 with the circuit; a line `CHECK: pad 1 = anode` can mean a part assembled backwards while DRC and netlist are clean. Fix
 the footprint before exporting. Details and the via surcharge rule: `references/polarity_and_vias.md`.
 
+A board used as an enclosure face, masked all over, needs at least one mask opening per side or JLC cancels it after
+payment (`references/polarity_and_vias.md`).
+
 Optional stock check: `python scripts/jlc_stock.py <BOM>.csv --boards N`. The BOM tab at order time still decides.
 
 ## 4. Order page

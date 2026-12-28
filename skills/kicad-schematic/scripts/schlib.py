@@ -90,6 +90,7 @@ class LibSymbol:
         self.name = str(node[1])
         self.is_power = kid(node, 'power') is not None
         self.pins = []           # (unit, body_style, number, name, x, y_up, electrical type)
+        self.pin_angle = None    # angle of the first pin: the direction from its end towards the body
         for sub in kids(node, 'symbol'):
             m = re.search(r'_(\d+)_(\d+)$', str(sub[1]))
             unit, style = (int(m.group(1)), int(m.group(2))) if m else (0, 0)
@@ -99,6 +100,23 @@ class LibSymbol:
                 nm = kid(p, 'name')
                 self.pins.append((unit, style, str(num[1]) if num else '', str(nm[1]) if nm else '',
                                   float(a[1]), float(a[2]), str(p[1])))
+                if self.pin_angle is None:
+                    self.pin_angle = float(a[3]) if len(a) > 3 else 0.0
+        # where the drawing sits relative to the pin, as the mean of its points (library y up); the pin angle
+        # of a zero-length power pin says nothing about the drawing
+        pts = []
+        def walk(n):
+            if isinstance(n, list) and n:
+                if str(n[0]) in ('xy', 'start', 'end', 'center', 'mid') and len(n) >= 3:
+                    try:
+                        pts.append((float(n[1]), float(n[2])))
+                    except (TypeError, ValueError):
+                        pass
+                elif str(n[0]) not in ('pin', 'property'):
+                    for c in n[1:]:
+                        walk(c)
+        walk(node)
+        self.body_vec = (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)) if pts else None
 
 
 class Symbol:
@@ -117,6 +135,18 @@ class Symbol:
         self.is_power = bool(self.lib and self.lib.is_power) or self.ref.startswith('#')
         self.dnp = (kid(node, 'dnp') or [None, 'no'])[1] == 'yes'
         self.node = node
+
+    def page_vec(self, dx, dy_up):
+        """a direction given in library coordinates (y up), as drawn on the page (y down)"""
+        a = math.radians(self.rot)
+        y = -dy_up
+        rx = dx * math.cos(a) + y * math.sin(a)
+        ry = -dx * math.sin(a) + y * math.cos(a)
+        if self.mirror == 'x':
+            ry = -ry
+        if self.mirror == 'y':
+            rx = -rx
+        return rx, ry
 
     def pins(self):
         """[(number, name, type, (x, y))] on the page."""

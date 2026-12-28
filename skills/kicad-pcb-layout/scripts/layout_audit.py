@@ -31,6 +31,23 @@ from collections import defaultdict
 
 import pcbnew
 
+# Words that occur only in Vietnamese written without diacritics. Two different ones in one string: not English.
+VN_WORDS = set('''khong nguon chan nhan nut keo xuong duoi tren chay dung cua voi nhung neu hoac khi giu linh kien
+khe vit goc mach dien cuon sua them moi nang hang rao ngoai trong truoc vao cong noi phan cuc loai buoc xuyen duc
+cai rong tai theo cho luot vung khoang cach lech giua cac luat quy uoc ghi uu tien phai duoc bo'''.split())
+UNIT_CHARS = set('\u03a9\u2126\u00b1\u2103\u00b0\u00b5\u03bc\u00d7\u2264\u2265')   # ohm, +-, degC, deg, micro, x, <=, >=
+
+
+def lang_issue(txt, units_ok=False):
+    """why txt is not plain English, or None"""
+    bad = sorted({c for c in txt if ord(c) > 127 and not (units_ok and c in UNIT_CHARS)})
+    if bad:
+        return 'non-ASCII "%s"' % ''.join(bad[:6])
+    w = set(re.findall(r'[a-z]+', txt.lower())) & VN_WORDS
+    if len(w) >= 2:
+        return 'Vietnamese words (%s)' % ' '.join(sorted(w)[:4])
+    return None
+
 try:  # pcbnew can open a modal box (missing font, for example) that blocks an unattended run
     import wx
     _no_popup = wx.LogNull()
@@ -356,6 +373,32 @@ def main():
             add("silk_text_upside_down", owner=owner, text=t.GetShownText(False)[:30], layer=lname(t.GetLayer()),
                 drawn_deg=d, keep_upright=t.IsKeepUpright(), at=pt(t.GetPosition()))
 
+    # --- text that is not English: every text on every layer, every footprint field, rule names and comments ---
+    def chk_lang(where, txt, units_ok=False):
+        why = lang_issue(txt, units_ok)
+        if why:
+            add("text_not_english", where=where, text=txt[:60], why=why)
+    seen = set()
+    for fp in board.GetFootprints():
+        for f in fp.GetFields():
+            key_ = (f.GetName(), f.GetText())
+            if f.GetText() and key_ not in seen:
+                seen.add(key_)
+                chk_lang("%s field %s" % (fp.GetReference(), f.GetName()), f.GetText(), units_ok=True)
+        for g in fp.GraphicalItems():
+            if isinstance(g, pcbnew.PCB_TEXT):
+                chk_lang("%s text on %s" % (fp.GetReference(), lname(g.GetLayer())), g.GetText())
+    for d in board.GetDrawings():
+        if isinstance(d, pcbnew.PCB_TEXT):
+            chk_lang("board text on %s" % lname(d.GetLayer()), d.GetText())
+    import os
+    dru = os.path.splitext(args.board)[0] + ".kicad_dru"
+    if os.path.exists(dru):
+        for i, line in enumerate(open(dru, encoding="utf-8", errors="replace"), 1):
+            m = re.match(r'\s*(#.*|\(rule\s+"[^"]*")', line)
+            if m:
+                chk_lang("%s line %d" % (os.path.basename(dru), i), m.group(1))
+
     # --- courtyard drawn on the pad edge (EasyEDA imports): the JLC spacing rules then measure pad to pad ---
     for fp in board.GetFootprints():
         pads = list(fp.Pads())
@@ -407,6 +450,7 @@ def main():
         "corner_90": WARN, "collinear_unmerged": WARN, "pad_entry_off_center": WARN,
         "pad_entry_oblique": WARN, "signal_via_no_return": WARN, "net_many_widths": WARN,
         "zone_islands_kept": WARN, "t_junction": WARN, "gnd_zone_smd_solid": WARN,
+        "text_not_english": WARN,
     }
     labels = {
         "acute_angle": "Acute angle < 90 deg", "off_45": "Segment off the 45 deg grid",
@@ -421,6 +465,7 @@ def main():
         "net_many_widths": "Net with > 2 track widths", "zone_islands_kept": "Zone keeps islands (Never)",
         "t_junction": "T-junction (track end lands on the body of another track)",
         "gnd_zone_smd_solid": "GND zone connects Solid to SMD pads (tombstoning risk on 0402/0603)",
+        "text_not_english": "Text not in English (non-ASCII, or Vietnamese without diacritics): texts, fields, rule names, rule comments",
     }
     summary = {
         "board": args.board, "kicad": pcbnew.Version(),

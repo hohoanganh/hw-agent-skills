@@ -31,6 +31,8 @@ KiCad 10.0.1 unless noted. Add new traps with the date.
 | Script changes a value but keeps the old order code | Change value and code together; check code against value before every BOM export | 2026-11 |
 | The board changed first (a button removed, test points added during layout) and the schematic has to follow. A new symbol with a fresh uuid makes parity report the board's footprint as extra and the symbol's as missing until "Update PCB from Schematic" is run | Give the new symbol the uuid that ends the footprint's path on the board (`(path "/<sheet uuid>/<symbol uuid>")`) and the same reference; parity is then 0 without touching the board. Render the block: a rewritten note can run past its frame | 2026-12 |
 | A project library drew its power symbols upside down (bar at `(xy -1.27 -2.54)`, below the pin; y points up in `.kicad_sym`) and every instance was placed at 180°, so the sheet looked right. A second board copied the symbol and placed it at 0°: every rail symbol pointed down, ERC 0 and `sch_audit.py` 0. Only the PDF showed it | Before reusing a power symbol from another project, check the sign of the bar's y in the library. To fix a library drawn this way, flip the y of its graphics and remove the 180° from every instance in the same edit, then compare netlists. Export the PDF after any symbol change | 2026-12 |
+| Redrawing a sheet by script: power symbols whose lib id differs from the net name (`GND_POWER_GROUND` carries `GND`, `+3V3_BAR` carries `+3V3`) | Take the templates from the sheet's own power symbols keyed by the **Value** field, and keep each template's own rotation: an imported `_BAR` rail drawn bar-down at 0° is placed at 180°, forcing 0° draws it upside down | 2026-12 |
+| Redraw keeps every pin group but the PCB still shows renamed nets | A net is named by the label on it: a wire drawn without the old label becomes `Net-(L1-Pad4)`. Compare names as well as pin groups (`net_groups.py` lists "renamed"), and keep two-pin parts on the same pad numbers (a resistor turned 180° swaps its pad nets on the PCB) | 2026-12 |
 | A script reported "all placed" while the check tool disagreed | Trust kicad-cli (ERC, netlist), not the count a script prints about itself | 2026-11 |
 
 ## Altium imports
@@ -49,6 +51,8 @@ KiCad 10.0.1 unless noted. Add new traps with the date.
 |---|---|---|
 | `kicad-cli` run on the project folder leaves lock files; the user's KiCad then reports the file as open elsewhere | Run it on a copy | 2026-11 |
 | Cloud sync restored an older file from another machine under the main name and renamed the newer one `<name>-<machine>.<ext>` | Before writing, look for such conflict copies and check the file dates; merge pair by pair, keep the newer | 2026-12 |
+| Headings, frames and notes drawn between the paper edge and the drawing border: `sch_audit.py` only checks "off the paper", so an Altium import with headings at x 5 mm and port frames at x 10 mm passed while the PDF showed lines crossing the A3 border | After export, scan the PDF with PyMuPDF `page.get_drawings()` for anything outside the border (10 mm margin + 2 mm ruler on A3); move headings, rectangles and polylines only, never labels or wires | 2026-12 |
+
 ## Found on an imported SoC schematic (KiCad 10.0.6, 2026-12)
 
 | Trap | How to avoid | Date |

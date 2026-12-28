@@ -35,9 +35,10 @@ Exit code 1 while an ERROR remains.
 
 - **ERROR**: a wire ending on the middle of another without a junction; a local label named like a power symbol. Both
   are not connected.
-- **WARN**: misplaced global labels, rails carried by labels, parts joined only by labels, dangling ends, single-pin
-  nets, off-grid points, page size and title block, non-ASCII text.
-- **INFO**: labels directly on pins, `Device:R/C/L` symbols, `JP` / `CN` designators.
+- **WARN**: misplaced global labels, rails carried by labels, parts joined only by labels or by a stub per pin,
+  power symbols sideways or upside down, port frame not at the top left, dangling ends, single-pin nets, off-grid points,
+  page size and title block, text that is not English (non-ASCII, or Vietnamese without diacritics).
+- **INFO**: labels directly on pins, pull-ups drawn rail - R - label, interface connectors, `Device:R/C/L` symbols, `JP` / `CN` designators.
 
 ## 2. Draw or redraw, one block at a time
 

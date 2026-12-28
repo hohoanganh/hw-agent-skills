@@ -47,7 +47,8 @@ Scripts in `scripts/` (read-only unless noted):
 
 | Script | Use |
 |---|---|
-| `layout_audit.py` | geometry audit; exits 1 while an ERROR remains |
+| `layout_audit.py` | geometry audit, plus text that is not English; exits 1 while an ERROR remains |
+| `handroute/` | **writes**: hand routing by block scripts, preferred for dense boards; workflow in its `README.md` |
 | `jlc_rules.py` | `apply` **writes** the JLCPCB floor into Board Setup and `.kicad_dru`; `check --drc` proves the rule file is read and nothing is looser |
 | `power_net_check.py` | track resistance from source to loads, capacitor distance, GND vias per GND pin; zones not counted |
 | `rail_drop.py` | voltage drop of each rail on the real copper **including zones**, worst load pin and hottest via; currents are yours to give |
@@ -89,7 +90,9 @@ give these to the autorouter. When routing by script, keep the approved placemen
 block that addresses pads by name (`'C122.1'`), and rebuild everything in order; footprint edits belong in that pipeline
 too, or the next rebuild loses them.
 
-**S4 Remaining routing** (section 3). Freerouting for ordinary signals. No track between two pads of one component; if
+**S4 Remaining routing** (section 3). Dense board (fine-pitch QFNs, parts on both sides, mostly
+power copper): block scripts with `scripts/handroute/`; on such a board Freerouting left 240 of 436 connections open.
+Otherwise Freerouting for ordinary signals. No track between two pads of one component; if
 unavoidable, ask first. After importing the SES: refill, DRC, then the mandatory cleanup (merge collinear, remove micro
 segments, chamfer corners, fix pad entries) until audit errors = 0.
 

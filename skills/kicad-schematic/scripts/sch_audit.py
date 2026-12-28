@@ -7,10 +7,13 @@ Checks, per sheet (ERROR = can break a net, WARN = breaks a house rule, INFO = w
   wires    T-joint without junction (ERROR), dangling wire end, label placed mid-wire, label turned across its wire
   labels   global label used in one sheet only, global label outside the port frame, port-frame row without
            its local label, rail carried by a label instead of a power symbol
-  blocks   parts joined only by labels (no wire on any pin), labels sitting directly on pins
+  blocks   parts joined only by labels (no wire on any pin), parts whose every pin ends in its own short stub
+           to a label or power symbol (label-per-pin drawn with stubs), labels sitting directly on pins
+  power    power symbols pointing sideways or the wrong way (rails up, grounds down)
   grid     symbol pins, wire ends, labels, junctions off the 50 mil (1.27 mm) grid
   page     paper size other than A3, empty title block fields, objects outside the paper
-  text     non-ASCII text in labels, notes, sheet names (design files are written in English)
+  text     text that is not English: non-ASCII, or Vietnamese written without diacritics, in labels, notes,
+           sheet names and symbol fields (design files are written in English)
   parts    generic KiCad passives (Device:R / C / L ...) where the house library has its own, JP / CN prefixes
   nets     single-pin nets (needs kicad-cli or --netlist), which is how a floating FB pin hides behind a label
 
@@ -19,6 +22,7 @@ Nothing is written into the project. kicad-cli runs on a temporary copy, never o
 import argparse
 import collections
 import json
+import math
 import os
 import re
 import shutil
@@ -27,7 +31,24 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from schlib import GRID, key, load_project, off_grid, on_segment  # noqa: E402
+from schlib import GRID, key, kids, load_project, off_grid, on_segment  # noqa: E402
+
+# Words that occur only in Vietnamese written without diacritics. Two different ones in one string: not English.
+VN_WORDS = set('''khong nguon chan nhan nut keo xuong duoi tren chay dung cua voi nhung neu hoac khi giu linh kien
+khe vit goc mach dien cuon sua them moi nang hang rao ngoai trong truoc vao cong noi phan cuc loai buoc xuyen duc
+cai rong tai theo cho luot vung khoang cach lech giua cac luat quy uoc ghi uu tien phai duoc bo'''.split())
+UNIT_CHARS = set('\u03a9\u2126\u00b1\u2103\u00b0\u00b5\u03bc\u00d7\u2264\u2265')   # ohm, +-, degC, deg, micro, x, <=, >=
+
+
+def lang_issue(txt, units_ok=False):
+    """why txt is not plain English, or None"""
+    bad = sorted({c for c in txt if ord(c) > 127 and not (units_ok and c in UNIT_CHARS)})
+    if bad:
+        return 'non-ASCII "%s"' % ''.join(bad[:6])
+    w = set(re.findall(r'[a-z]+', txt.lower())) & VN_WORDS
+    if len(w) >= 2:
+        return 'Vietnamese words (%s)' % ' '.join(sorted(w)[:4])
+    return None
 
 GENERIC = re.compile(r'^Device:(R|C|L|C_Polarized|D|LED|R_Small|C_Small|L_Small|D_Zener|D_Schottky|D_TVS)(_US)?$')
 
@@ -146,6 +167,13 @@ def audit(folder, args):
                 add(sh.file, 'ERROR', 'labels', 'local label "%s" has the name of a power symbol: it is NOT joined to the '
                     'rail. Use the power symbol' % lb.name, (lb.x, lb.y))
         if globs:
+            # one port row per net: two global labels of one name on a sheet (often wired to each other on an
+            # Altium import) hide which side is the circuit
+            for nm, c in collections.Counter(g.name for g in globs).items():
+                if c > 1:
+                    g = next(g for g in globs if g.name == nm)
+                    add(sh.file, 'WARN', 'labels', 'global label "%s" placed %d times on this sheet: one port row per net, '
+                        'global label -> wire -> local label' % (nm, c), (g.x, g.y))
             # port frame = the rectangle that holds most global labels
             best, cnt = None, 0
             for r in sh.rects:
@@ -156,8 +184,9 @@ def audit(folder, args):
                 add(sh.file, 'WARN', 'labels', '%d global labels but no port frame (rectangle) holding them; house rule: '
                     'one frame, top left of the sheet' % len(globs))
             else:
-                if best[0] > W * 0.5 or best[1] > H * 0.5:
-                    add(sh.file, 'INFO', 'labels', 'port frame is not in the top-left part of the sheet', best[:2])
+                if best[0] > W * 0.3 or best[1] > H * 0.4:
+                    add(sh.file, 'WARN', 'labels', 'port frame is not at the top left of the sheet; house rule: ports on '
+                        'the left, the circuit to the right of them (move the circuit if the corner is taken)', best[:2])
                 for g in globs:
                     if not (best[0] <= g.x <= best[2] and best[1] <= g.y <= best[3]):
                         add(sh.file, 'WARN', 'labels', 'global label "%s" outside the port frame, inside the circuit' % g.name, (g.x, g.y))
@@ -188,6 +217,108 @@ def audit(folder, args):
         if label_only:
             add(sh.file, 'WARN', 'blocks', '%d parts joined only by labels (no wire on any pin): %s. Inside a block parts '
                 'are joined by wires' % (len(label_only), ' '.join(s.ref for s in label_only[:40])))
+        # Label-per-pin drawn with stubs: every pin has its own short wire to a label or a power symbol, so the
+        # check above (labels directly on pins) passes, but no wire joins the part to any other part. Seen on a
+        # 46-part board imported this way: 0 warnings before this check.
+        par = {}
+        def root(k):
+            par.setdefault(k, k)
+            while par[k] != k:
+                par[k] = par[par[k]]
+                k = par[k]
+            return k
+        def join(a, b):
+            par[root(a)] = root(b)
+        for a, b in sh.wires:
+            join(key(*a), key(*b))
+        for w in sh.wires:                    # a junction or wire end on the middle of another wire joins them
+            for p in junc:
+                if on_segment(p, *w):
+                    join(p, key(*w[0]))
+        def group(p):
+            k = key(*p)
+            if k in par:
+                return root(k)
+            w = next((w for w in sh.wires if on_segment(p, *w)), None)
+            if w is not None:
+                join(k, key(*w[0]))
+                return root(k)
+            if pin_pts[k] > 1:
+                return ('pin',) + tuple(k)
+            return None
+        owners = collections.defaultdict(set)     # wire group -> refs of real parts with a pin on it
+        pgroups = {}
+        for s in sh.symbols:
+            if s.is_power:
+                continue
+            gs = set()
+            for num, _nm, _typ, p in s.pins():
+                g = group(p)
+                if g is not None:
+                    gs.add(g)
+            pgroups.setdefault(s.ref, set()).update(gs)   # every unit of a multi-unit part (Q3A, Q3B) adds its pins
+        for s in sh.symbols:
+            if not s.is_power:
+                for g in pgroups[s.ref]:
+                    owners[root(g) if g in par else g].add(s.ref)
+        power_pts = {key(*p) for s in sh.symbols if s.is_power for _n, _m, _t, p in s.pins()}
+        def gkey(g):
+            return root(g) if g in par else g
+        sig_groups, pwr_groups = set(), set()
+        for lb in sh.labels:
+            g = group((lb.x, lb.y))
+            if g is not None:
+                sig_groups.add(gkey(g))
+        for k in power_pts:
+            g = group(k)
+            if g is not None:
+                pwr_groups.add(gkey(g))
+        stub_only, pullups, conns = [], [], []
+        for s in sh.symbols:
+            if s.is_power or s in label_only:
+                continue
+            gs = {gkey(g) for g in pgroups[s.ref]}
+            if len(gs) < 2 or any(owners[g] != {s.ref} for g in gs):
+                continue
+            nsig = sum(g in sig_groups for g in gs)
+            if nsig == 0:
+                continue          # only power symbols on its pins (a Y capacitor between two grounds): fine
+            if len(gs) == 2 and nsig == 1 and len(gs & pwr_groups) == 1:
+                pullups.append(s)  # rail - part - label: a pull-up or pull-down drawn on its own
+            elif re.match(r'J\d', s.ref):
+                conns.append(s)    # a connector is the board's interface: one label per pin is its pin list
+            else:
+                stub_only.append(s)
+        if stub_only:
+            add(sh.file, 'WARN', 'blocks', '%d parts drawn label-per-pin (each pin its own short stub to a label or '
+                'power symbol, no wire to any other part): %s. Inside a block parts are joined by wires' %
+                (len(stub_only), ' '.join(s.ref for s in stub_only[:40])))
+        if conns:
+            add(sh.file, 'INFO', 'blocks', '%d connectors with a label on every pin: %s. Fine for a connector that is '
+                'the board interface; wire it when the parts it feeds sit in the same block' %
+                (len(conns), ' '.join(s.ref for s in conns[:40])))
+        if pullups:
+            add(sh.file, 'INFO', 'blocks', '%d pull-ups / pull-downs drawn as rail - part - label: %s. Accepted; a wire '
+                'to the pin it serves reads better when the pin is in the same block' %
+                (len(pullups), ' '.join(s.ref for s in pullups[:40])))
+
+        # ---------- power symbol direction ----------
+        for s in sh.symbols:
+            if not s.is_power or not s.lib or not s.lib.body_vec or s.ref.startswith('#FLG'):
+                continue
+            bx, by = s.lib.body_vec
+            n = math.hypot(bx, by)
+            if n < 0.3:
+                continue
+            dx, dy = s.page_vec(bx / n, by / n)
+            gnd = 'GND' in s.value.upper() or s.value.upper() in ('VSS', '0V')
+            if abs(dx) > 0.5:
+                add(sh.file, 'WARN', 'power', 'power symbol "%s" points sideways; rails point up, grounds down: extend '
+                    'the wire to free space and place it there' % s.value, (s.x, s.y))
+            elif (dy < 0) == gnd:
+                add(sh.file, 'WARN', 'power', 'power symbol "%s" points %s; rails point up, grounds down' %
+                    (s.value, 'up' if dy < 0 else 'down'), (s.x, s.y))
+
         if on_pin_labels:
             add(sh.file, 'INFO', 'blocks', '%d labels sit directly on a pin; a label goes at the end of a short wire' % on_pin_labels)
 
@@ -220,16 +351,33 @@ def audit(folder, args):
         if out:
             add(sh.file, 'WARN', 'page', 'outside the paper: %s' % ' '.join(out[:20]))
 
-        # ---------- text language ----------
+        # ---------- text language: English, ASCII ----------
         for lb in sh.labels:
-            if any(ord(c) > 127 for c in lb.name):
-                add(sh.file, 'WARN', 'text', 'non-ASCII label "%s"' % lb.name, (lb.x, lb.y))
+            why = lang_issue(lb.name)
+            if why:
+                add(sh.file, 'WARN', 'text', 'label "%s": %s' % (lb.name, why), (lb.x, lb.y))
         for kind, txt, p in sh.texts:
-            if any(ord(c) > 127 for c in txt):
-                add(sh.file, 'WARN', 'text', 'non-ASCII %s "%s"' % (kind, txt[:60].replace('\n', ' ')), p)
+            why = lang_issue(txt)
+            if why:
+                add(sh.file, 'WARN', 'text', '%s "%s": %s' % (kind, txt[:60].replace('\n', ' '), why), p)
         for nm, _fn in sh.subsheets:
-            if any(ord(c) > 127 for c in nm):
-                add(sh.file, 'WARN', 'text', 'non-ASCII sheet name "%s"' % nm)
+            why = lang_issue(nm)
+            if why:
+                add(sh.file, 'WARN', 'text', 'sheet name "%s": %s' % (nm, why))
+        # symbol fields (Value, Description, notes, vendor fields) end up in the BOM and on the PCB.
+        # Unit signs (ohm, +-, degC) copied from distributor descriptions are accepted there.
+        seen = set()
+        for s in sh.symbols:
+            if s.is_power:
+                continue
+            for pr in kids(s.node, 'property'):
+                if len(pr) < 3:
+                    continue
+                why = lang_issue(str(pr[2]), units_ok=True)
+                if why and (str(pr[1]), str(pr[2])) not in seen:
+                    seen.add((str(pr[1]), str(pr[2])))
+                    add(sh.file, 'WARN', 'text', '%s field %s "%s": %s' % (s.ref, pr[1], str(pr[2])[:60], why),
+                        (s.x, s.y))
 
         # ---------- parts ----------
         if not args.allow_generic:
