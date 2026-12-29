@@ -69,6 +69,11 @@ After the designer approves a change:
 5. Check both ends of the range. A higher set-point also raises the worst-case maximum.
 6. Stock and order codes: skill `kicad-jlc-fab`. Never write a code from memory.
 
+**When to run it again**: any later change of a rail's zones, vias, capacitors or divider, also one made "only to tidy up".
+Compare per load pin, not only per rail: the worst pin can stay the same while another one gets several times worse. Give
+the reader both directions, what improved and what got worse. The checks on the copper itself (current table, vias, zones in
+one piece) are in `kicad-pcb-layout/references/power_check.md`.
+
 ## 3. Traps
 
 | Trap | Fix |
@@ -81,6 +86,8 @@ After the designer approves a change:
 | Zones not refilled in the copy: the export has old copper or none | step 1 |
 | Capacitor chosen by its printed value: small cases lose much of it at the working voltage | use the maker's bias curve; a typical curve is an assumption and goes in the report |
 | Report still shows the old numbers after the fix is in the design | mark the old tables "before", add an "after" table and its images |
+| DC drop equal or better after a change of copper, so AC was not run again: one pin had gone from 74 to 285 mohm at 1 MHz | run DC and AC for both versions with the same config, only `copper` changed |
+| "Pessimistic" result below the limit left out of the report because the base case is ok | give it, with the missing mV and the assumption behind it |
 | Load pin on another net behind a 0 ohm resistor: "not connected" | list both nets and a `links` entry |
 
 ## 4. Report
@@ -103,5 +110,7 @@ Simulated, not measured - and where to put the probe (nearest capacitor to the f
   do that on the first one built and record the difference here.
 - What-if against the real edit, same board (12/2026): two 100 nF 0201 replaced by one 4.7 uF 0402 and a new divider. The
   what-if run and the run on the re-exported board gave the same DDR minimum, 1334 mV typical and 1298 mV worst case.
+- Same board after its power layer was redrawn and the fill inside the SoC footprint removed (12/2026), same config: core rail
+  worst case unchanged at 804 mV, DDR from 1298 to 1308 mV; pessimistic 796 mV on the core rail, 4 mV below its limit.
 - Independent cross-check if one is needed: KiPI (GPL-3.0 KiCad plugin, DC and AC field solver) or padne (DC only). Neither was
   run here; installing them means running code from GitHub, so ask the user first.

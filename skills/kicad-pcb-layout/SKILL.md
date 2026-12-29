@@ -17,6 +17,7 @@ license: MIT
 | `references/kicad_traps.md` | before editing or checking a board by script |
 | `references/autorouter_traps.md` | before Freerouting or a home-made router |
 | `references/project_file_traps.md` | libraries, 3D models, Altium imports, work copies, Local History |
+| `references/power_check.md` | after the zones (S5) and after every later edit of a rail, its vias or zones |
 | `references/review_gates.md` | when preparing a gate, or when a part changes while a gate is open |
 | `references/module_test_socket.md` | test socket for a castellated module |
 | `references/sources.md` | which published document backs a rule |
@@ -53,6 +54,7 @@ Scripts in `scripts/` (read-only unless noted):
 | `power_net_check.py` | track resistance from source to loads, capacitor distance, GND vias per GND pin; zones not counted |
 | `rail_drop.py` | voltage drop of each rail on the real copper **including zones**, worst load pin and hottest via; currents are yours to give |
 | `footprint_health.py` | what DRC does not report: missing courtyard, missing paste, both pads on one net, open via in pad, missing 3D model |
+| `power_copper.py` | tidiness of the rails: pieces per layer, touching zones, vias that do nothing, vias held by fill only, vias too close |
 | `pour_audit.py` | which power zones carry current and which only sense a level |
 | `zone_islands.py` | islands and area per zone, before / after |
 | `netlist_diff.py` | two kicadxml netlists compared pin by pin, optionally through a rename map |
@@ -100,6 +102,8 @@ segments, chamfer corners, fix pad entries) until audit errors = 0.
 Generate teardrops and verify the audit's `teardrops` count after a refill; if it is 0, ask the user to click *Edit > Edit
 Teardrops*.
 
+Then the power check, `references/power_check.md`: current table, drop, vias, tidy copper, and the voltage budget for SoC and DDR rails.
+
 **S6 Silkscreen** (section 5). Every designator visible and correct, no overlap, at most 2 reading directions, polarity
 and pin 1 marks, board name + revision + date, connector labels matching the schematic. Then **GATE B**; **GATE C** is the
 same pack after the fixes plus "what was changed for which comment".
@@ -121,6 +125,7 @@ Save it in the project (for example `review/<date>/`), readable on a phone.
    | `track_between_pads` | 0 except approved places, listed |
    | Signal vias without a GND via | 0 on high-speed nets; count for the rest |
    | Zones | connection style and islands per rules section 4 |
+   | Power | table of `power_check.md` section 6; `power_copper.py`: 0 touching zones, 0 one-layer vias, close pairs listed |
 
 2. **Images**: `kicad-cli pcb render --side top|bottom --quality high -w 2000 -h 1500`; per-layer SVG with
    `kicad-cli pcb export svg --mode-multi --fit-page-to-board --exclude-drawing-sheet`; close-ups of the S3 blocks.

@@ -7,6 +7,8 @@ Other platforms and older KiCad versions are untested. No skill here measures a 
 
 `kicad_review.py` was run end to end on one public open-hardware board.
 `redundant_parts.py` was run on a 263-part, 4-layer board.
+The sections on supply sequence, load switches, crystals, audio and boards on a cable were added 12/2026 from the full
+schematic review of one camera-type SoC board and its expansion board. Design files, datasheets and calculation only: not measured.
 
 ## kicad-pcb-layout
 
@@ -27,6 +29,10 @@ yet**, so its rules and traps come from design files:
 - `layout_audit.py`: bottom-side text at 270 degrees is no longer reported as upside down. `jlc_rules.py`: the multilayer floor is 0.0889 mm
   (3.5 mil), not 0.09. `project_lib_fp.py`: a second run no longer stops on a model that is already in place.
 
+`power_copper.py` (12/2026, KiCad 10.0.1): a 4-layer, 38 x 38 mm SoC board before and after its power layer was redrawn, and a 2-layer board joined to
+it. Via pairs closer than 0.10 mm: 53 to 7, the same counts as a separate script used during that work; touching zones 14 to 0;
+vias held by fill only 90 to 23. A planted via with copper on one layer was reported. 3 s for the larger board. Neither board has been built yet.
+
 ## enclosure-cnc-fit
 
 Run 12/2026 on one two-part aluminium case with its board, Blender 5.2 and cadquery 2.8. **No part has been made.** `fit_check.py`: 49 positions, 0
@@ -44,7 +50,8 @@ PDF pixel-identical, `lib_symbol_issues` 193 to 0.
 
 Seven rails of one 4-layer, 38 x 38 mm SoC board (KiCad 10.0.1, 12/2026). Self-test: resistance exact, inductance within 13 % of the formula, RC
 step within 1 %. DC against an independent 0.05 mm solver: 10.4 and 9.6 mV. Regulator model against a datasheet plot: 66-69 and about 65 mV.
-A what-if and the re-exported edited board gave the same DDR minimum. **Never compared with a measurement.**
+A what-if and the re-exported edited board gave the same DDR minimum. Run again after the power layer was redrawn, same config: core rail 804 mV
+worst case as before, DDR 1298 to 1308 mV. **Never compared with a measurement.**
 
 ## kicad-jlc-fab
 

@@ -54,8 +54,9 @@ The script cannot tell you, so check or list as open: do existing Gerbers match 
 ## 2. Electrical review
 
 Work from `netlist.txt`, one block at a time: nets involved, part values, result of the calculation. What to compute:
-`references/electrical_checks.md`, reading only the sections for blocks the board has (power path, LDO, switching
-regulator, charger, ADC divider, MCU, USB, ESD/surge layout, RS-485 and field inputs, RF, redundant parts).
+`references/electrical_checks.md`: "How to run the pass" first, then only the sections for blocks the board has (power
+path, LDO, supply sequence, load switch, switching regulator, charger, ADC divider, MCU, crystal, audio and drivers, SoC,
+USB, two boards on a cable, ESD/surge layout, RS-485 and field inputs, RF, redundant parts, order data).
 
 For RS-485, field inputs and power inputs also use `references/rs485_protection_rules.md`, port by port; document
 sources are in `references/sources.md`.
@@ -65,6 +66,10 @@ Parts that may be redundant (cheapest to settle before layout):
 ```
 python scripts/redundant_parts.py <work-folder>/netlist.xml [--json redundant.json]
 ```
+
+**Power on the board.** A correct schematic can still lose its margin in the copper. Go through
+`../kicad-pcb-layout/references/power_check.md`: current table, drop, vias, tidy copper, and `kicad-pdn-sim` for a rail that feeds
+an SoC or DDR. The report gets one row per rail with the lowest voltage at the pin and the rail with the least margin named.
 
 ## 3. Layout numbers
 
