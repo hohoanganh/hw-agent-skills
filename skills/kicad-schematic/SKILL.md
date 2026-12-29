@@ -36,7 +36,7 @@ Exit code 1 while an ERROR remains.
 - **ERROR**: a wire ending on the middle of another without a junction; a local label named like a power symbol. Both
   are not connected.
 - **WARN**: misplaced global labels, rails carried by labels, parts joined only by labels or by a stub per pin,
-  power symbols sideways or upside down, port frame not at the top left, dangling ends, single-pin nets, off-grid points,
+  power symbols sideways or upside down, port frame not at the top left, dangling ends, single-pin nets, off-grid points, white (unfilled) symbol bodies,
   page size and title block, text that is not English (non-ASCII, or Vietnamese without diacritics).
 - **INFO**: labels directly on pins, pull-ups drawn rail - R - label, interface connectors, `Device:R/C/L` symbols, `JP` / `CN` designators.
 
@@ -57,11 +57,12 @@ Exit code 1 while an ERROR remains.
 ## 3. Mass fixes (on a copy, dry run first)
 
 ```
+python scripts/symbol_color.py <copy> [--write]  # standard body fill for every symbol, no white parts, no fixed colours
 python scripts/grid_snap.py  <copy> [--write]    # snap to 1.27 mm, keeping every connection
 python scripts/glob2local.py <copy> [--write]    # globals used in one sheet -> local labels
 ```
 
-After an Altium import: `grid_snap.py`, trim the stubs left past labels, `glob2local.py`, then redraw block by block.
+After an Altium import: `grid_snap.py`, trim the stubs left past labels, `glob2local.py`, `symbol_color.py`, then redraw block by block.
 `glob2local.py` renames nets to `/<sheet>/NAME`, so the PCB shows renamed nets until "Update PCB from Schematic". If
 `grid_snap.py` reports `sheet_size_off_grid`, resize that sheet by hand.
 

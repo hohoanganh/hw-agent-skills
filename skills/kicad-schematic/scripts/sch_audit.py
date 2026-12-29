@@ -14,6 +14,7 @@ Checks, per sheet (ERROR = can break a net, WARN = breaks a house rule, INFO = w
   page     paper size other than A3, empty title block fields, objects outside the paper
   text     text that is not English: non-ASCII, or Vietnamese written without diacritics, in labels, notes,
            sheet names and symbol fields (design files are written in English)
+  colour   symbol bodies without the standard fill, colours fixed inside a symbol (sheets and project library)
   parts    generic KiCad passives (Device:R / C / L ...) where the house library has its own, JP / CN prefixes
   nets     single-pin nets (needs kicad-cli or --netlist), which is how a floating FB pin hides behind a label
 
@@ -32,6 +33,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from schlib import GRID, key, kids, load_project, off_grid, on_segment  # noqa: E402
+import symbol_color  # noqa: E402
 
 # Words that occur only in Vietnamese written without diacritics. Two different ones in one string: not English.
 VN_WORDS = set('''khong nguon chan nhan nut keo xuong duoi tren chay dung cua voi nhung neu hoac khi giu linh kien
@@ -379,6 +381,12 @@ def audit(folder, args):
                     add(sh.file, 'WARN', 'text', '%s field %s "%s": %s' % (s.ref, pr[1], str(pr[2])[:60], why),
                         (s.x, s.y))
 
+        # ---------- colour ----------
+        bad = symbol_color.scan(sh.text)
+        if bad:
+            add(sh.file, 'WARN', 'colour', '%d symbols without the standard body colour: %s. Fix with symbol_color.py' % (
+                len(bad), '; '.join('%s (%s)' % (k.split(':')[-1], ', '.join(v)) for k, v in sorted(bad.items()))))
+
         # ---------- parts ----------
         if not args.allow_generic:
             gen = sorted({s.ref for s in sh.symbols if GENERIC.match(s.lib_id)})
@@ -388,6 +396,14 @@ def audit(folder, args):
         bad = sorted({s.ref for s in sh.symbols if re.match(r'^(JP|CN)\d', s.ref) and not s.is_power})
         if bad:
             add(sh.file, 'INFO', 'parts', 'connector / jumper designators not using J: %s' % ' '.join(bad))
+
+    for f in sorted(os.listdir(folder)):
+        if f.endswith('.kicad_sym'):
+            with open(os.path.join(folder, f), encoding='utf-8') as h:
+                bad = symbol_color.scan(h.read())
+            if bad:
+                add(f, 'WARN', 'colour', '%d library symbols without the standard body colour: %s. Fix with symbol_color.py' % (
+                    len(bad), ' '.join(sorted(bad))))
 
     # ---------- netlist ----------
     net_note = None
