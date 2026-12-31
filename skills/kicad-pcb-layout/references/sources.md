@@ -5,7 +5,7 @@ reason is written next to them. The rows below are the ones a published document
 document actually states, so a rule that is stricter than its source (a number in mm where the document only says
 "as close as possible") can be told apart from the source itself.
 
-The PDFs are not stored in this repository: they belong to their publishers. Links were checked on 04/12/2026.
+The PDFs are not stored in this repository: they belong to their publishers. Links were checked on 04/12/2026 (SNVA638, SNLA387: 31/12/2026).
 Where no link is given, search for the exact title and document number.
 
 ## Documents
@@ -18,6 +18,8 @@ Where no link is given, search for the exact title and document number.
 | AN045 | Richtek AN045, *Reducing EMI in buck converters* | January 2016 | https://www.richtek.com/Design%20Support/Technical%20Document/AN045 |
 | SPRAAR7 | TI SPRAAR7, *High-Speed Interface Layout Guidelines* | G, July 2017 | https://www.ti.com/lit/pdf/spraar7 (serves the latest revision, J on 04/12/2026) |
 | SLVA680 | TI SLVA680, *ESD Protection Layout Guide* | - | https://www.ti.com/lit/pdf/slva680 |
+| SNVA638 | TI SNVA638 (AN-2155), *Layout Tips for EMI Reduction in DC / DC Converters* | A, April 2013 | https://www.ti.com/lit/pdf/snva638 |
+| SNLA387 | TI SNLA387, *Ethernet PHY PCB Design Layout Checklist* | June 2021 | https://www.ti.com/lit/pdf/snla387 |
 | JLC-CAP | JLCPCB, *PCB Manufacturing & Assembly Capabilities* (web page) | Read 03/12/2026 for `jlc_rules.py`; read again when ordering: it changes | https://jlcpcb.com/capabilities/pcb-capabilities |
 | JLC-SMD | JLCPCB help article *Minimum spacing for SMD components* | Version of 09/09/2026 | https://jlcpcb.com/help/article/minimum-spacing-for-smd-components |
 | IPC-2152 | IPC-2152, *Standard for Determining Current Carrying Capacity in Printed Board Design* | - | Sold by IPC; most online track-width calculators implement it |
@@ -38,6 +40,9 @@ Where no link is given, search for the exact title and document number.
 | 3. Limit vias | Board vias are inductances; avoid them, use several in parallel when needed (section 4.1.1) | AN1709 | - |
 | 4. Solid GND plane next to signal layers, no splits under fast tracks | Route high-speed signals over a solid ground reference, not across a split or void; stitching capacitors when a split cannot be avoided | SPRAAR7 | Applied to every signal layer, not only high-speed ones |
 | 4. GND via next to every signal via | Stitching vias within 200 mil (5 mm), closer is better, where a signal changes reference plane | SPRAAR7 | Tighter: <= 1 mm (house default) |
+| 4. GND plane stays whole under the inductor of a regulator | Six versions of one buck board, measured against CISPR 22: the solid plane had 6 dB more margin than the plane cut beneath the high-current path (results table) | SNVA638 | Applied to the inductor area as a whole; the test cut the plane under the switch node path |
+| 4. No fill under a discrete Ethernet transformer | No metal below the magnetics; void about 20 mil past the edge of the component; two layers (part layer and the one below) is the minimum, all layers for automotive | SNLA387 | All layers for every product. The same document also voids the plane under chokes, coupling capacitors and ESD diodes in the pairs: follow the guide of the PHY in use for those |
+| 4. Cable-side ground: gap, width, own rule | Earth ground is kept apart from board ground on the layers and joined to it with a capacitor and a resistor of 1 Mohm or more | SNLA387 | The number: >= 0.5 mm, a minimum for small boards. Take the distance from the surge level or the standard the product must pass |
 
 Rows not listed (pad entry, no track between pads, collinear segments, thermal relief, island removal, silkscreen
 rules, placement order) are practice from built boards. Their reason is in `layout_rules.md`; do not cite a

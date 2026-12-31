@@ -33,6 +33,11 @@ yet**, so its rules and traps come from design files:
 it. Via pairs closer than 0.10 mm: 53 to 7, the same counts as a separate script used during that work; touching zones 14 to 0;
 vias held by fill only 90 to 23. A planted via with copper on one layer was reported. 3 s for the larger board. Neither board has been built yet.
 
+`copper_under.py` (31/12/2026, KiCad 10.0.1): a 4-layer, 38 x 38 mm board before and after the copper under its two Ethernet transformers was cleared. Under the parts the
+ground plane went from 85-86 % to 0-1 %, the power plane from 80-85 % to 1-7 % (the rest is a strip kept on purpose under the chip-side pairs); the gap of the cable-side ground went
+from 0.13 to 0.50 mm on all four layers. A separate script working on exported outlines gave the same figures. Ground under the five buck inductors: 84-100 %, not changed.
+Files only: no emission or surge test was done on a board.
+
 `anchor_power_vias.py` (30/12/2026, KiCad 10.0.1): a 4-layer, 60 x 115 mm board with 62 power vias, 32 of them held by fill only. It
 anchored 26 with 0 / 45 / 90 degree tracks (at most one bend) and left 6 stitching vias with no clean path. DRC 0, `layout_audit.py` 0 new
 items. A first hand-written pass on the same board, anchoring at any angle, had added 11 off-45 segments and 10 oblique pad entries. Not built.
