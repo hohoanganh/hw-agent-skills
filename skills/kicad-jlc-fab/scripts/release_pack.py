@@ -19,12 +19,17 @@ Written to --dest:
 import argparse
 import datetime
 import glob
+import hashlib
+import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
 import zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import jlc_export  # noqa: E402
 
 SRC_EXT = (".kicad_pro", ".kicad_sch", ".kicad_pcb", ".kicad_dru", ".kicad_sym", ".kicad_wks")
 SRC_FILES = ("sym-lib-table", "fp-lib-table")
@@ -100,6 +105,20 @@ def main():
     gz = glob.glob(os.path.join(raw, "*_gerber.zip"))
     if len(gz) != 1:
         sys.exit("Need exactly one *_gerber.zip in --raw, found %d." % len(gz))
+    # only pack what passed the electrical check, with board and schematic unchanged since
+    try:
+        st = json.load(open(os.path.join(raw, "electrical_check.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        sys.exit("No electrical_check.json in --raw: this package was not checked. Run jlc_export.py again.")
+    if not st.get("ok"):
+        sys.exit("The electrical check FAILED (electrical_check.json). Fix the board and run jlc_export.py again.")
+    if st.get("zip") != hashlib.md5(open(gz[0], "rb").read()).hexdigest():
+        sys.exit("The Gerber zip in --raw is not the one that was checked. Run jlc_export.py again.")
+    now = jlc_export.md5_design(src, stem)
+    diff = sorted(f for f in set(now) | set(st["design"]) if now.get(f) != st["design"].get(f))
+    if diff:
+        sys.exit("The design changed after the Gerbers were exported (%s). Run jlc_export.py again." % ", ".join(diff))
+    print("Electrical check: PASSED" + (", nets allowed in pieces: " + ", ".join(st["open_ok"]) if st.get("open_ok") else ""))
     plan[os.path.join(d_mfg, pre + "_Gerber.zip")] = gz[0]
     for suf in ("_BOM_JLC.csv", "_CPL_JLC.csv", "_Hand_Solder.csv"):
         m = glob.glob(os.path.join(mfg, "*" + suf))
@@ -129,7 +148,8 @@ def main():
         pcb = os.path.join(tmp, stem + ".kicad_pcb")
         run([cli, "sch", "export", "pdf", "-o", gen[0], sch])
         for side, out in (("top", gen[1]), ("bottom", gen[2])):
-            run([cli, "pcb", "render", "--side", side, "--quality", "high", "-w", "2000", "-h", "1500", "-o", out, pcb])
+            run([cli, "pcb", "render", "--side", side, "--quality", "high", "--floor", "--background", "opaque",
+                 "-w", "2000", "-h", "1500", "-o", out, pcb])   # PNG is transparent by default: black in many viewers
         run([cli, "pcb", "export", "step", "--subst-models", "--no-dnp", "--force", "-o", gen[3], pcb])
         run([cli, "pcb", "export", "pdf", "--mode-single", "--layers", "F.Silkscreen,Edge.Cuts,F.Fab",
              "--ibt", "-o", gen[4], pcb])

@@ -6,6 +6,9 @@ Usage:
 
 - Never writes to the source project: copies the project to <out>\_work before running kicad-cli.
 - Needs only standard Python and kicad-cli (KiCad 10).
+- Electrical check before anything is written (part 0): DRC + schematic parity, then the circuit rebuilt from the Gerbers.
+  A short, an open or a wrong net means no zip, BOM or CPL and exit code 1. The result is in <out>\electrical_check.json,
+  which release_pack.py reads.
 - Rotation offset for JLC: field "JLC_ROT" on the footprint (degrees, added), or a JSON file
   {"<footprint name regex>": <degrees>}. The script does NOT guess offsets.
 """
@@ -13,6 +16,7 @@ import argparse
 import collections
 import csv
 import glob
+import hashlib
 import json
 import os
 import re
@@ -20,6 +24,10 @@ import shutil
 import subprocess
 import sys
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gerber_net_check  # noqa: E402
 
 EXE = ".exe" if os.name == "nt" else ""
 # Layers sent to the fab. Inner copper layers (In1.Cu...) are added automatically from the board's layer count.
@@ -53,6 +61,72 @@ def run(cmd):
     return p.returncode, (p.stdout or "") + (p.stderr or "")
 
 
+# Faults that ruin the whole batch: always block. Other DRC errors (pair gap, board edge...) are only counted.
+FATAL = {"unconnected_items", "shorting_items", "clearance", "hole_clearance", "tracks_crossing", "zones_intersect", "net_conflict"}
+
+
+def md5_design(src, stem):
+    """hash of the board and every sheet: the package must match what was checked"""
+    fs = [stem + ".kicad_pcb"] + sorted(f for f in os.listdir(src) if f.endswith(".kicad_sch") and not f.startswith(("~", "_autosave")))
+    return {f: hashlib.md5(open(os.path.join(src, f), "rb").read()).hexdigest() for f in fs}
+
+
+def electrical_rules(text):
+    """drop part spacing rules (courtyard_clearance): not electrical, and 28 of them took one DRC from 3 s to over 3 minutes"""
+    keep, i, n = [], 0, 0
+    for m in re.finditer(r"\(rule\b", text):
+        if m.start() < i:
+            continue
+        depth, quoted = 0, False
+        for j in range(m.start(), len(text)):
+            c = text[j]
+            if c == '"':
+                quoted = not quoted
+            elif not quoted:
+                depth += (c == "(") - (c == ")")
+                if depth == 0:
+                    break
+        if "courtyard_clearance" in text[m.start():j + 1]:
+            keep.append(text[i:m.start()])
+            i, n = j + 1, n + 1
+    return "".join(keep) + text[i:], n
+
+
+def drc_gate(cli, pcb, has_sch, open_ok):
+    """(blocking errors, report lines). Uses the copper stored in the file, no refill."""
+    dru, skipped = os.path.splitext(pcb)[0] + ".kicad_dru", 0
+    if os.path.isfile(dru):
+        text, skipped = electrical_rules(open(dru, encoding="utf-8").read())
+        open(dru, "w", encoding="utf-8", newline="").write(text)
+    js = os.path.splitext(pcb)[0] + "_drc.json"
+    if os.path.exists(js):
+        os.remove(js)
+    _, log = run([cli, "pcb", "drc", "--severity-all", "--format", "json"] + (["--schematic-parity"] if has_sch else []) + ["-o", js, pcb])
+    if not os.path.isfile(js):
+        return 1, ["  DRC COULD NOT RUN: " + log.strip()[-300:]]
+    d = json.load(open(js, encoding="utf-8"))
+    lines, bad, other = [], 0, collections.Counter()
+    for v in d.get("violations", []) + d.get("unconnected_items", []) + d.get("schematic_parity", []):
+        if v.get("excluded"):
+            continue
+        if v["type"] == "unconnected_items" and all(any("[%s]" % n in i["description"] for n in open_ok) for i in v["items"]):
+            continue
+        if v["type"] in FATAL:
+            bad += 1
+            if bad <= 12:
+                lines.append("    - %s: %s" % (v["type"], " / ".join("%s (%.2f, %.2f)" % (i["description"], i["pos"]["x"], i["pos"]["y"]) for i in v["items"])))
+        elif v["severity"] == "error":
+            other[v["type"]] += 1
+    head = ["  DRC%s: %d shorts / opens / wrong nets" % (" + schematic parity" if has_sch else "", bad)]
+    if bad > 12:
+        lines.append("    ... and %d more" % (bad - 12))
+    if skipped:
+        head.append("  (%d part spacing rules left out: they belong to the layout check)" % skipped)
+    if other:
+        head.append("  other DRC errors, each needs an accepted reason: %s" % ", ".join("%s %d" % x for x in other.most_common()))
+    return bad, head + lines
+
+
 def fp_fields(pcb_text):
     """{ref: {"footprint": lib:name, "JLC_ROT": "..."}} read raw from the .kicad_pcb."""
     res = {}
@@ -83,6 +157,8 @@ def main():
     ap.add_argument("--no-bom", action="store_true", help="export Gerber + drill only (bare PCB order)")
     ap.add_argument("--drill-origin", action="store_true",
                     help="use the board's Drill/Place File Origin for Gerber, drill and CPL (one shared origin)")
+    ap.add_argument("--open-ok", default="", metavar="NET[,NET]",
+                    help="nets that are in separate pieces by design (e.g. the GND wires of an FPC cable). No flag skips a short")
     a = ap.parse_args()
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -98,6 +174,12 @@ def main():
     outdir = os.path.abspath(a.out)
     work = os.path.join(outdir, "_work")
     os.makedirs(work, exist_ok=True)
+    if glob.glob(os.path.join(src, "~*.lck")):
+        out("WARNING: the project is open in KiCad. The package is made from the file on disk, without unsaved changes.")
+    state = {"ok": False, "design": md5_design(src, stem)}
+    state_path = os.path.join(outdir, "electrical_check.json")
+    if os.path.exists(state_path):
+        os.remove(state_path)
     for f in os.listdir(src):
         if f.startswith(stem) and f.endswith((".kicad_pcb", ".kicad_sch", ".kicad_pro", ".kicad_prl", ".kicad_dru")) \
                 or (f.endswith(".kicad_sch")):
@@ -120,6 +202,9 @@ def main():
     os.makedirs(gdir)
     inner = copper_layers(pcb_text)
     layers = LAYERS[:2] + inner + LAYERS[2:]
+    has_sch = os.path.isfile(sch)
+    open_ok = {x.strip() for x in a.open_ok.split(",") if x.strip()}
+    drc_job = ThreadPoolExecutor(1).submit(drc_gate, cli, pcb, has_sch, open_ok)
     rc, log = run([cli, "pcb", "export", "gerbers", "--layers", ",".join(layers), "--subtract-soldermask",
                    "--check-zones"] + (["--use-drill-file-origin"] if a.drill_origin else []) + ["-o", gdir, pcb])
     rc2, log2 = run([cli, "pcb", "export", "drill", "--format", "excellon", "--excellon-units", "mm",
@@ -127,9 +212,26 @@ def main():
                     + (["--drill-origin", "plot"] if a.drill_origin else []) + ["-o", gdir, pcb])
     files = sorted(os.listdir(gdir))
     zpath = os.path.join(outdir, stem + "_gerber.zip")
+    out("\n--- 0. ELECTRICAL CHECK ---")
+    bad, lines = drc_job.result()
+    for x in lines:
+        out(x)
+    out("  Gerbers compared with %s:" % ("schematic" if has_sch else "the board's net names (no schematic)"))
+    sys.stdout.flush()
+    state["drc_fatal"] = bad
+    state["gerber"] = gerber_net_check.run(gdir, sch=sch if has_sch else None, cli=cli,
+                                           js=os.path.join(outdir, "gerber_check.json"), open_ok=open_ok)
+    state["ok"] = not bad and state["gerber"] == 0
+    state["open_ok"] = sorted(open_ok)
+    if not state["ok"]:
+        json.dump(state, open(state_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        out("\nNO PACKAGE WRITTEN: fix the board and export again." + (" The zip already in this folder is from an earlier run, do not use it." if os.path.exists(zpath) else ""))
+        sys.exit(1)
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
         for f in files:
             z.write(os.path.join(gdir, f), f)
+    state["zip"] = hashlib.md5(open(zpath, "rb").read()).hexdigest()
+    json.dump(state, open(state_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     out("\n--- 1. GERBER + DRILL ---")
     out("  copper layers: %d   files: %d -> %s" % (2 + len(inner), len(files), zpath))
     exts = {os.path.splitext(f)[1].lower() for f in files}

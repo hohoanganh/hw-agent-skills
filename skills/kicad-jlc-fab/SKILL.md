@@ -2,9 +2,9 @@
 name: kicad-jlc-fab
 description: Export a JLCPCB order package from a KiCad project with one command (Gerber + drill zip, BOM and CPL with JLC columns), cross-check BOM against CPL, find missing LCSC numbers, split out hand-soldered parts, check polarity marks and surcharged vias, and walk the person ordering through the JLC order page. Use when the user says "export gerbers from KiCad", "export files for JLC", "make BOM and CPL", "JLC assembly order", "pick and place", "centroid file", "check the JLC order page", "check the JLC price again", "which parts do I hand solder", "JLC says out of stock", or wants to order a board from a .kicad_pcb. To review the design first use kicad-design-review.
 license: MIT
-compatibility: KiCad 10 (kicad-cli), Python 3; pin1_dir.py and via_fee.py need KiCad's bundled Python. Checked on KiCad 10.0.1, Windows 11.
+compatibility: KiCad 10 (kicad-cli), Python 3 with shapely (electrical check); pin1_dir.py and via_fee.py need KiCad's bundled Python. Checked on KiCad 10.0.1, Windows 11.
 metadata:
-  version: "1.2"
+  version: "1.3"
 ---
 
 # JLCPCB order package from KiCad
@@ -27,8 +27,22 @@ whether to correct rotation or let JLC do it; optional paid items. For QFN/DFN o
 ## 1. Export
 
 ```
-python scripts/jlc_export.py <project folder | board.kicad_pcb> --out <output folder> [--rot jlc_rotation.json] [--no-bom] [--drill-origin]
+python scripts/jlc_export.py <project folder | board.kicad_pcb> --out <output folder> [--rot jlc_rotation.json] [--no-bom] [--drill-origin] [--open-ok NET]
 ```
+
+**The electrical check runs first, and nothing is written unless it passes** (exit code 1). Two layers:
+
+1. DRC on the saved file with schematic parity. Shorts, opens, electrical clearance and wrong nets block. Other DRC errors
+   are only counted: compare with the last run and explain any increase. Part spacing rules (`courtyard_clearance`) are
+   left out here, the layout check covers them.
+2. `gerber_net_check.py` rebuilds the circuit from the copper shapes and plated holes of the exported Gerbers and compares
+   every part pin with the schematic netlist. It ignores the nets stored in the board file, so it also works on an existing
+   KiCad zip with X2 attributes: `python scripts/gerber_net_check.py <zip> --sch <root.kicad_sch>`.
+
+A net that is in pieces by design (GND wires of an FPC cable) goes in `--open-ok GND`. No flag lets a short pass; do not
+add one. The result and the hashes of board and sheets are in `<out>/electrical_check.json`; `release_pack.py` refuses a
+package that is unchecked, failed, or older than the design. The fab's own electrical test compares boards with the
+Gerbers it received, so it passes boards made from wrong Gerbers.
 
 Put `--out` outside cloud-synced folders and leave it untouched: later steps rebuild from it. The source project is not
 modified. `--no-bom` is for a bare PCB; `--drill-origin` when the board has a Drill/Place File Origin.
@@ -77,6 +91,10 @@ A board used as an enclosure face, masked all over, needs at least one mask open
 payment (`references/polarity_and_vias.md`).
 
 Optional stock check: `python scripts/jlc_stock.py <BOM>.csv --boards N`. The BOM tab at order time still decides.
+
+Package built again after an edit: `python scripts/release_diff.py <old package> <new package>` lists per Gerber layer
+what changed, holes added or removed, and CPL rows that moved. Explain every line before replacing the old package
+(`release_package.md` section 2, step 8).
 
 ## 4. Order page
 

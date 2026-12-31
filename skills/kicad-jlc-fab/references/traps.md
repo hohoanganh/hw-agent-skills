@@ -2,6 +2,7 @@
 
 | Trap | How to avoid it |
 |---|---|
+| A stray via placed during a manual edit moved 5 tracks and 3 vias of the 5 V rail to another net. Saved and exported, two ICs would have had no supply on every board. The export script ran no DRC then, and 38 accepted DRC errors hid new ones (12/2026) | The electrical check in `jlc_export.py` is now mandatory. Tested on that board and on a planted short, a missing via and swapped TX / RX: all four blocked |
 | Schematic has no LCSC part number field: the BOM has all rows but JLC assembles nothing | Read the "LCSC part number field" line of the output. Add an `LCSC` field to every symbol before ordering |
 | `kicad-cli pcb export pos` includes pad-less logos in the position file | The script already filters by pad count |
 | A footprint with the "Exclude from position files" attribute is missing from the CPL | Intended for hand-soldered parts. Otherwise clear that attribute in KiCad |

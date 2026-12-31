@@ -31,13 +31,20 @@ works for boards from other EDA tools.
 
 1. DRC `--severity-all --schematic-parity --refill-zones`: 0 errors, 0 unconnected items. Each warning type that
    remains gets one line of explanation in the notes.
-2. `jlc_export.py <project> --out <local folder> [--drill-origin]`.
+2. `jlc_export.py <project> --out <local folder> [--drill-origin]`. The electrical check must say PASSED; otherwise no
+   package is written and step 5 refuses to pack.
 3. If some parts are hand-soldered: `jlc_hand_solder.py --raw <out> --dest <out>_mfg --refs ...`.
 4. Check `pin1_dir.py` (T, B) and `via_fee.py` (`polarity_and_vias.md`).
 5. `release_pack.py <project> --model <MODEL> --rev <REV> --raw <out> [--mfg <out>_mfg] --dest <folder from section 1>`.
 6. Write `<MODEL>_<REV>_Release.md` (section 3). The script only writes a skeleton with the file table.
 7. Open what was built: schematic PDF has every sheet, 3D images show both sides, the Gerber zip has every copper layer
    (count the `.g1`, `.g2` files on a 4-layer board).
+8. **Package made again after an edit** (the board was released, then changed): back up the old package first, build the
+   new one in a local folder, then `release_diff.py <old> <new>`. Every line it reports must be explained by the edit:
+   a copper-only change leaves BOM, CPL, mask, paste, silkscreen and outline the same and moves only the holes you
+   moved. Write the result in a "what changed since the last package" section of the notes, and copy the package in
+   only after that. Render the 3D images with the same options as before (`--floor --background opaque`); a PNG
+   rendered with the defaults is transparent and shows as black next to the old ones.
 
 ## 3. Content of `<MODEL>_<REV>_Release.md`
 

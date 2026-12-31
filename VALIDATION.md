@@ -33,6 +33,10 @@ yet**, so its rules and traps come from design files:
 it. Via pairs closer than 0.10 mm: 53 to 7, the same counts as a separate script used during that work; touching zones 14 to 0;
 vias held by fill only 90 to 23. A planted via with copper on one layer was reported. 3 s for the larger board. Neither board has been built yet.
 
+`anchor_power_vias.py` (30/12/2026, KiCad 10.0.1): a 4-layer, 60 x 115 mm board with 62 power vias, 32 of them held by fill only. It
+anchored 26 with 0 / 45 / 90 degree tracks (at most one bend) and left 6 stitching vias with no clean path. DRC 0, `layout_audit.py` 0 new
+items. A first hand-written pass on the same board, anchoring at any angle, had added 11 off-45 segments and 10 oblique pad entries. Not built.
+
 ## enclosure-cnc-fit
 
 Run 12/2026 on one two-part aluminium case with its board, Blender 5.2 and cadquery 2.8. **No part has been made.** `fit_check.py`: 49 positions, 0
@@ -45,6 +49,7 @@ contacts, play 0.15-0.25 mm, thinnest wall 0.55 mm; on simple boxes it found the
 Rules settled on a 9-sheet, 450-part board imported from Altium and a smaller 2-layer I/O board. `grid_snap.py`: Tiny
 Tapeout demo board, 114 of 114 pin groups kept. `project_lib_sym.py`: 6-sheet, 108-part board, 89 of 89 nets unchanged,
 PDF pixel-identical, `lib_symbol_issues` 193 to 0.
+`sch_compare.py` (30/12/2026): a 5-sheet set before and after a tidy-up, 9 areas on 3 pages; the pictures were used to approve the edit.
 
 ## kicad-pdn-sim
 
@@ -59,6 +64,8 @@ worst case as before, DDR 1298 to 1308 mV. **Never compared with a measurement.*
 |---|---|---|
 | 28/11/2026 | Olimex ESP32-C3-DevKit-Lipo Rev D (open hardware, KiCad 7 upgraded to 10.0.1 in the copy) | Zip of 14 files (9 layers, 2 drill, 2 drill maps, 1 job); CPL 53 parts (22 top, 31 bottom), 5 logos dropped; BOM 28 rows, the schematic has no LCSC part number field; BOM - CPL match. Not uploaded to JLC |
 | 04/12/2026 | 4-layer board, double-sided assembly, 389 parts (KiCad 10.0.1) | Zip of 16 files; BOM 117 rows after merging 1 duplicate part number row; 8 parts split out as hand-soldered leaving BOM 109 rows, CPL 381 (196 top, 185 bottom), BOM - CPL 0 mismatches. Uploaded to JLC: size and layer count read correctly, "109 parts detected, 109 confirmed". Rotation off on both sides, handled with option B. `via_fee.py`: 736 vias, 2 vias with a 0.25 mm hole, neither costs extra. Boards not received yet, JLC's assembly drawing not reviewed yet |
+| 30/12/2026 | `release_diff.py`, 4-layer board rebuilt after a copper-only edit (KiCad 10.0.1) | BOM, CPL and hand-solder list identical; mask, paste, silkscreen, outline identical; the 4 copper layers changed; 1 of 481 plated holes moved 0.014 mm, the via that was moved on purpose. Not ordered yet |
+| 31/12/2026 | Electrical check on a 4-layer board (736 pins), a 2-layer board (173 pins) and an FPC cable (48 pins), KiCad 10.0.1 | Both boards and the cable pass (cable with `--open-ok GND`). Four faulty versions exit 1 with no zip: a real net mix-up, a planted short, a missing via, swapped TX / RX. 9 s for the 4-layer board, 3 s of it for the Gerbers. Files only, no board built yet |
 
 ## kicad-lcsc-library
 
