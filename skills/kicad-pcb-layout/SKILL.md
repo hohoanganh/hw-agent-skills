@@ -55,6 +55,7 @@ Scripts in `scripts/` (read-only unless noted):
 | `rail_drop.py` | voltage drop of each rail on the real copper **including zones**, worst load pin and hottest via; currents are yours to give |
 | `footprint_health.py` | what DRC does not report: missing courtyard, missing paste, both pads on one net, open via in pad, missing 3D model |
 | `power_copper.py` | tidiness of the rails: pieces per layer, touching zones, vias that do nothing, vias held by fill only, vias too close |
+| `anchor_power_vias.py` | gives each power via held by fill alone a track of its own net: 0 / 45 / 90 degree segments, at most one bend, straight into the pad centre; dry run by default, lists the vias it cannot anchor cleanly |
 | `pour_audit.py` | which power zones carry current and which only sense a level |
 | `zone_islands.py` | islands and area per zone, before / after |
 | `netlist_diff.py` | two kicadxml netlists compared pin by pin, optionally through a rename map |

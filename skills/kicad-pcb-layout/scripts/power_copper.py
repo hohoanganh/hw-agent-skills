@@ -46,7 +46,7 @@ pos = lambda p: (round(mm(p.x - box.GetLeft()), 2), round(mm(p.y - box.GetTop())
 
 fills = collections.defaultdict(list)          # (net, layer) -> [(zone, poly)]
 for z in b.Zones():
-    if z.GetIsRuleArea() or not z.GetNetname():
+    if z.GetIsRuleArea() or not z.GetNetname() or z.IsTeardropArea():   # KiCad stores teardrops as zones: not a current-carrying area
         continue
     for l in z.GetLayerSet().CuStack():
         if z.HasFilledPolysForLayer(l):
@@ -171,7 +171,9 @@ print('\nvia pairs with rings closer than %.2f mm: %s' % (A.gap, ', '.join('%s %
 for r in sorted(out['close_vias'], key=lambda r: r['gap']):
     if r['kind'] in ('same rail', 'different nets') or A.all:
         detail.append('%.3f mm %s %s / %s at %s' % (r['gap'], r['kind'], r['net'], r['other'], r['at']))
-print('positions are mm from the top left corner of the board outline')
+print('positions are mm from the top left corner of the board outline, y down; add the outline\'s top left '
+      '(%.2f, %.2f) for KiCad coordinates. anchor_power_vias.py adds tracks to vias held by fill only'
+      % (mm(box.GetLeft()), mm(box.GetTop())))
 print('\n'.join(detail))
 if A.json:
     with open(A.json, 'w', encoding='utf-8') as f:

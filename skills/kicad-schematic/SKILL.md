@@ -58,6 +58,7 @@ Exit code 1 while an ERROR remains.
 
 ```
 python scripts/symbol_color.py <copy> [--write]  # standard body fill for every symbol, no white parts, no fixed colours
+python scripts/sch_compare.py before.kicad_sch after.kicad_sch --page N --box x0 y0 x1 y1 -o area.png  # BEFORE / AFTER picture of one area for approval
 python scripts/grid_snap.py  <copy> [--write]    # snap to 1.27 mm, keeping every connection
 python scripts/glob2local.py <copy> [--write]    # globals used in one sheet -> local labels
 ```

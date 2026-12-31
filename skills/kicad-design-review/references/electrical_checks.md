@@ -135,6 +135,13 @@ the result of the calculation. Typical blocks and what to compute:
   cellular, 1 kHz for USB frames, the audio band). Computed on one board: 13 dB at 217 Hz with one stage, 37 dB with two.
 - Amplifier: gain from the resistors, low cut-off from the input capacitor, power into the real load at the real supply,
   and the shutdown pin held low during boot.
+- Amplifier ground pins on a board with a separate analog ground for the codec or microphone: the amplifier's own
+  analog ground pin (AGND next to PGND) belongs to the amplifier, not to the codec's ground. Tie it to the main ground
+  under the part, as its datasheet layout does. Seen: an amplifier AGND pin and its reference capacitor wired 10 mm
+  across the board to the codec's analog ground island, so the speaker current shared the path back to the one tie point.
+- An ESD array on a handset or headset cable: the cable lines run **through** the array pads (pin in, pass-through pin
+  out) where the package allows. A line that reaches the array on a branch from a via is a stub in the clamp path
+  (section "ESD and surge protection layout"). Say which lines could not be routed through and why.
 - LED current from the real forward voltage. A blue, white or true-green LED (about 3.0 V) on a 3.3 V rail with 1 kohm gets
   0.3 mA; a red one on the same resistor gets 1.3 mA.
 - Drivers with a timing capacitor (IR-cut filter, solenoid): pulse width from the datasheet formula against the time the

@@ -404,6 +404,9 @@ def main():
         pads = list(fp.Pads())
         if not pads or any(q.GetAttribute() == pcbnew.PAD_ATTRIB_PTH for q in pads):
             continue
+        # net tie, or a footprint that declares allow_missing_courtyard: copper only, not assembled, KiCad asks no courtyard
+        if getattr(fp, "AllowMissingCourtyard", lambda: False)() or getattr(fp, "IsNetTie", lambda: False)():
+            continue
         cy_layer = pcbnew.B_CrtYd if fp.IsFlipped() else pcbnew.F_CrtYd
         cy = [g.GetBoundingBox() for g in fp.GraphicalItems() if g.GetLayer() == cy_layer]
         if not cy:
