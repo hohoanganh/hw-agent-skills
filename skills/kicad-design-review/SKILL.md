@@ -71,6 +71,10 @@ python scripts/redundant_parts.py <work-folder>/netlist.xml [--json redundant.js
 `../kicad-pcb-layout/references/power_check.md`: current table, drop, vias, tidy copper, and `kicad-pdn-sim` for a rail that feeds
 an SoC or DDR. The report gets one row per rail with the lowest voltage at the pin and the rail with the least margin named.
 
+**Heat of the SoC and of power ICs with an exposed pad.** Go through `../kicad-thermal-sim/references/soc_cooling.md`: vias over the whole
+pad, plane whole under it, and how the heat leaves the board (heat sink, metal posts, gap pad). More copper alone is seldom the answer on a small board.
+The report names the power used, says whether it is assumed, and lists the first-board measurement.
+
 ## 3. Layout numbers
 
 If `layout_audit.json` exists, report its counts separately, as improvements for the next revision unless they break a

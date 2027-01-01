@@ -35,6 +35,8 @@ the rule file.
    loop size, RF path length, ESD part to connector.
 4. Height budget per side when the board sits in an enclosure: free height above each side, tallest part on that
    side. A part that does not fit is moved to the other side here, not after routing.
+   An SoC or power IC that needs a heat sink, posts or a gap pad has its area and height reserved here
+   (`kicad-thermal-sim`, `references/soc_cooling.md`).
 5. Assembly sides: which side the assembler populates, which parts are hand-soldered and why.
 6. Parts that have no good place yet, and open questions.
 

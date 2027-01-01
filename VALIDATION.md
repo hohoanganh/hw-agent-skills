@@ -101,6 +101,12 @@ Also run (12/2026) on a 28 x 38 mm 2-layer open-hardware ESP32-C3 board with a l
 (charge current 100 mA and 667 mA): 68 k nodes, 278 k tetrahedra, each solve 3 s on GPU, energy error 0 %.
 Charger IC 0.13 W gave 42 °C, 0.87 W gave 103 °C at 25 °C ambient. Simulated, not measured.
 
+`pad_heat_export.py` and `pad_heat.py` (31/12/2026, KiCad 10.0.1, numpy, scipy 1.18): self-test against three closed-form values (even heating, both ends of a
+fin) within 0.1 %. Run on a 4-layer, 38 x 38 mm SoC board (QFN-96, 1.5 W assumed) before and after four thermal vias were added: 27 and 31 vias counted, 69.3 and
+69.0 K above air; a separate first version of the model gave 69.4 and 69.0 K. Run on the Tiny Tapeout demo board shipped with KiCad (RP2040, QFN-56): the first version counted 0
+vias there because that board draws them as one-pad footprints; fixed, 3 found. 10 to 30 s per board. Not compared with KiTherm or with a
+measured board: use it to rank changes, not to quote a temperature.
+
 ## ddr-layout-review
 
 Run end to end on one routed board: the DDR4 x32 interface (controller plus two x16 chips, 71 nets) of the

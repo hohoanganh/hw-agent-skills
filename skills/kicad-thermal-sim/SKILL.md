@@ -1,10 +1,10 @@
 ---
 name: kicad-thermal-sim
-description: Steady-state 3D thermal simulation of a KiCad board with KiTherm (open source, Gmsh + finite elements) from the command line - turn a power table into a project, run it, read part temperatures and thermal resistances, and say which numbers are estimates. Use when the user asks "how hot will this board get", "thermal simulation", "will the regulator overheat", "how much copper / how many thermal vias", "temperature rise", "KiTherm", "mô phỏng nhiệt", "board có nóng không", or before ordering a board with a switching regulator, relays, LDOs, power MOSFETs or a hot module. Not a substitute for measuring the real board.
+description: Steady-state 3D thermal simulation of a KiCad board with KiTherm (open source, Gmsh + finite elements) from the command line, and a one-minute check of the heat path under an SoC with an exposed pad (vias, copper, heat sink, posts) - turn a power table into a project, run it, read part temperatures and thermal resistances, and say which numbers are estimates. Use when the user asks "how hot will this board get", "thermal simulation", "will the regulator overheat", "how much copper / how many thermal vias", "temperature rise", "KiTherm", "SoC runs hot", "cooling under the SoC", "heat sink for the SoC", "mô phỏng nhiệt", "board có nóng không", "tản nhiệt SoC", "via nhiệt", or before ordering a board with a switching regulator, relays, LDOs, power MOSFETs or a hot module. Not a substitute for measuring the real board.
 license: MIT
 compatibility: KiTherm v0.2.0 (build 20, 2026-12-03), Python 3.12, Gmsh 4.15.2, SPARTA 0.3.9, KiCad 10.0.1, Windows 11, 16 GB RAM. KiTherm is GPL-3.0 and SPARTA AGPL-3.0 - used as tools; do not copy their code into a product.
 metadata:
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Thermal simulation of a KiCad board (KiTherm)
@@ -64,7 +64,21 @@ Read `references/traps.md` first: the mesh settings and the second-case rule the
 | RS-485 driver | V_supply x I_drive x transmit duty | |
 | Termination resistor | V_diff² / R while driven | |
 
-## 4. Report
+## 4. Cooling an SoC with an exposed pad
+
+For a camera or gateway SoC in a QFN / QFP with an exposed pad, before the layout is approved and again before ordering. The rules and
+what was learned are in `references/soc_cooling.md`; read it first. Own solver, no install beyond numpy, scipy and pillow:
+
+```
+"<KiCad>\bin\python.exe" scripts/pad_heat_export.py <copy>.kicad_pcb --ref U2 --json copper.json
+python scripts/pad_heat.py copper.json --power 1.5 --case "heat sink: top=58" --case "metal posts: post=30"
+```
+
+The first command lists the vias in the pad, the copper under it per layer, parts near the chip and free via sites. The second ranks the
+changes on the real copper, with a ceiling for everything copper can still give. It ranks; it does not predict the chip
+temperature. For that use KiTherm (section 2) and then a measurement.
+
+## 5. Report
 
 ```
 Board, revision, file date; KiTherm version; mesh size; ambient and boundary condition
